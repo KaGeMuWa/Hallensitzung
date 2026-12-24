@@ -1,0 +1,88 @@
+# Shared by frontend-image.yml and backend-image.yml.
+name: Build image
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: Directory to build, also used in the image name
+        required: true
+        type: string
+      dokploy-app-id:
+        required: true
+        type: string
+    secrets:
+      DOKPLOY_URL:
+        required: false
+      DOKPLOY_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Pull requests only check that the image builds.
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.name }}
+          push: false
+          cache-from: type=gha,scope=${{ inputs.name }}
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ inputs.name }}
+          push: true
+          # Image names must be lowercase, so the owner is written out.
+          # The commit tag allows rolling back to an earlier build.
+          tags: |
+            ghcr.io/kagemuwa/hallensitzung-${{ inputs.name }}:latest
+            ghcr.io/kagemuwa/hallensitzung-${{ inputs.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ inputs.name }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.name }}
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Ask Dokploy to deploy the new image
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_APP_ID: ${{ inputs.dokploy-app-id }}
+        run: |
+          if [ -z "$DOKPLOY_URL" ] || [ -z "$DOKPLOY_API_KEY" ]; then
+            echo "::warning::Dokploy secrets are not all set, so the image was published but not deployed."
+            exit 0
+          fi
+          jq -n --arg id "$DOKPLOY_APP_ID" '{applicationId: $id}' |
+            curl --fail-with-body --silent --show-error --max-time 60 \
+              -X POST "${DOKPLOY_URL%/}/api/application.deploy" \
+              -H "x-api-key: $DOKPLOY_API_KEY" \
+              -H "Content-Type: application/json" \
+              --data-binary @-
