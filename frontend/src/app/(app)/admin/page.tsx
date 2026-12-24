@@ -100,20 +100,23 @@ export default function AdminPage() {
     const form = new FormData(e.currentTarget)
     const name = form.get("name") as string
     const email = form.get("email") as string
-    const password = form.get("password") as string
     const role = form.get("role") as string
 
     try {
       const { data, error } = await authClient.admin.createUser({
-        name, email, password, role: role as "admin",
+        name, email, role: role as "admin",
       })
       if (error) {
-        toast.error(error.message ?? t("updateFailed"))
+        toast.error(
+          error.code === "INVITE_EMAIL_FAILED"
+            ? t("inviteEmailFailed")
+            : error.message ?? t("updateFailed")
+        )
         return
       }
       setUsers((prev) => [...prev, data.user as AdminUser])
       setInviteOpen(false)
-      toast.success(t("userCreated"))
+      toast.success(t("userInvited"))
     } catch (err: any) {
       toast.error(err.message ?? t("updateFailed"))
     } finally {
@@ -204,18 +207,6 @@ export default function AdminPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="invite-password">{t("password")}</Label>
-              <Input
-                id="invite-password"
-                name="password"
-                type="password"
-                required
-                minLength={8}
-                disabled={inviting}
-                placeholder={t("passwordPlaceholder")}
-              />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="invite-role">{t("role")}</Label>
               <Select name="role" defaultValue="moderator">
                 <SelectTrigger>
@@ -237,7 +228,7 @@ export default function AdminPage() {
               </Button>
               <Button type="submit" disabled={inviting}>
                 {inviting && <Loader2Icon className="animate-spin" />}
-                {tc("create")}
+                {t("sendInvite")}
               </Button>
             </DialogFooter>
           </form>
