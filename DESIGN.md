@@ -52,7 +52,7 @@ There is no guest/viewer role. Invitations are email-based with time-limited lin
 ## Auth Flow
 
 1. Admin invites user via email (BetterAuth invite flow)
-2. User registers and logs in → BetterAuth creates session
+2. An admin invites the user, who sets a password and logs in → BetterAuth creates session
 3. BetterAuth issues JWT (access: 15min, refresh: 7d) with claims: `{ user_id, role }`
 4. Frontend sends JWT in `Authorization: Bearer <token>` header
 5. Go Fiber JWT middleware validates signature, expiry, issuer

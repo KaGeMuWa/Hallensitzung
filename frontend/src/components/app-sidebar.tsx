@@ -10,7 +10,7 @@ import {
   ChevronsUpDownIcon,
   UserIcon,
 } from "lucide-react"
-import { Logo, LogoIcon } from "@/components/logo"
+import { Logo } from "@/components/logo"
 import { useSession, signOut } from "@/lib/auth"
 import {
   Sidebar,
@@ -73,8 +73,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="p-4">
         <Link href="/events" className="flex items-center group-data-[collapsible=icon]:justify-center">
-          <LogoIcon className="size-8 hidden group-data-[collapsible=icon]:block" />
-          <Logo variant="dark" className="h-14 group-data-[collapsible=icon]:hidden" />
+          <Logo className="h-14 rounded-md bg-white p-1 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:p-0" />
         </Link>
       </SidebarHeader>
 

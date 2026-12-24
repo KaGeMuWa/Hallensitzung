@@ -9,7 +9,6 @@ import {
   SettingsIcon,
 } from "lucide-react"
 import { Logo } from "@/components/logo"
-import { OrgSwitcher } from "@/components/org-switcher"
 import { useSession, signOut } from "@/lib/auth"
 import { Button } from "@/components/ui/button"
 import {
@@ -37,12 +36,10 @@ export function TopBar() {
 
   return (
     <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
-      <div className="flex items-center gap-3">
-        <Link href="/events" className="flex items-center">
-          <Logo variant="light" className="h-8" />
-        </Link>
-        <OrgSwitcher />
-      </div>
+      <Link href="/events" className="flex min-h-11 min-w-0 items-center gap-3">
+        <Logo className="h-9 shrink-0" />
+        <span className="truncate font-heading font-semibold">{t("title")}</span>
+      </Link>
 
       <DropdownMenu>
         <DropdownMenuTrigger

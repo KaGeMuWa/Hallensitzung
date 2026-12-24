@@ -69,22 +69,3 @@ export function sendUserInviteMail(
     footer: `Der Link ist ${validDays} Tage gültig. Wenn Sie diese Einladung nicht erwartet haben, können Sie die E-Mail ignorieren.`,
   });
 }
-
-export function sendOrganizationInviteMail(
-  email: string,
-  inviterName: string,
-  organizationName: string,
-  link: string
-) {
-  return sendLinkMail({
-    to: email,
-    subject: `Einladung zur Organisation ${organizationName}`,
-    paragraphs: [
-      "Hallo,",
-      `${inviterName} lädt Sie ein, der Organisation „${organizationName}“ bei Platzhalter beizutreten.`,
-    ],
-    linkLabel: "Einladung annehmen",
-    link,
-    footer: "Der Link ist 48 Stunden gültig. Wenn Sie diese Einladung nicht erwartet haben, können Sie die E-Mail ignorieren.",
-  });
-}

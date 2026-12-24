@@ -36,7 +36,7 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate first person to get event ID and check ownership
+	// Validate first person to get event ID
 	firstID, err := parseUUID(req.Assignments[0].PersonID)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -51,7 +51,7 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 			"code":  "NOT_FOUND",
 		})
 	}
-	if resp := checkEventAccess(c, h.q, firstPerson.EventID); resp != nil {
+	if resp := checkEventExists(c, h.q, firstPerson.EventID); resp != nil {
 		return resp
 	}
 	eventID := uuidToString(firstPerson.EventID)
