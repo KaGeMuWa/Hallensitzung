@@ -2,42 +2,63 @@ import { betterAuth, generateId } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt, admin, twoFactor, organization } from "better-auth/plugins";
 import { Pool } from "pg";
-import { sendMail } from "./mail";
+import {
+  sendOrganizationInviteMail,
+  sendUserInviteMail,
+  sendVerificationMail,
+} from "./mail-templates";
 
 const port = process.env.FRONTEND_PORT || "3000";
 
 const INVITE_VALID_DAYS = 7;
 
-async function sendInviteEmail(user: { name: string; email: string }, token: string) {
-  const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
-  const setPasswordURL = `${baseURL}/set-password?token=${token}`;
-  await sendMail({
-    to: user.email,
-    subject: "You have been invited — Platzhalter",
-    text: `Hi ${user.name},\n\nAn account was created for you on Platzhalter. Set your password with the link below:\n\n${setPasswordURL}\n\nThe link is valid for ${INVITE_VALID_DAYS} days.`,
-    html: `<p>Hi <strong>${user.name}</strong>,</p><p>An account was created for you on Platzhalter. Set your password with the link below:</p><p><a href="${setPasswordURL}">Set password</a></p><p>The link is valid for ${INVITE_VALID_DAYS} days.</p>`,
-  });
+const appURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+/** The organization the user worked in last, or else the one they joined first. */
+async function findDefaultOrganization(userId: string): Promise<string | null> {
+  const { rows } = await pool.query(
+    `SELECT m."organizationId" AS id
+     FROM member m
+     WHERE m."userId" = $1
+     ORDER BY (
+       SELECT MAX(s."updatedAt") FROM session s
+       WHERE s."userId" = m."userId" AND s."activeOrganizationId" = m."organizationId"
+     ) DESC NULLS LAST, m."createdAt"
+     LIMIT 1`,
+    [userId]
+  );
+  return rows[0]?.id ?? null;
 }
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || `http://localhost:${port}`,
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
+  baseURL: appURL,
+  database: pool,
+  databaseHooks: {
+    session: {
+      create: {
+        // BetterAuth starts every session without an active organization
+        async before(session) {
+          return {
+            data: {
+              ...session,
+              activeOrganizationId: await findDefaultOrganization(session.userId),
+            },
+          };
+        },
+      },
+    },
+  },
   emailVerification: {
     sendOnSignUp: true,
     // Lets users who never got or lost the first email request a new one by logging in
     sendOnSignIn: true,
     autoSignInAfterVerification: false,
     async sendVerificationEmail({ user, token }) {
-      const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
-      const verifyURL = `${baseURL}/verify-email?token=${token}`;
-      await sendMail({
-        to: user.email,
-        subject: "Verify your email — Platzhalter",
-        text: `Hi ${user.name},\n\nPlease verify your email address by clicking the link below:\n\n${verifyURL}\n\nIf you did not create an account, you can ignore this email.`,
-        html: `<p>Hi <strong>${user.name}</strong>,</p><p>Please verify your email address by clicking the link below:</p><p><a href="${verifyURL}">Verify email</a></p><p>If you did not create an account, you can ignore this email.</p>`,
-      });
+      await sendVerificationMail(user, `${appURL}/verify-email?token=${token}`);
     },
   },
   hooks: {
@@ -57,7 +78,11 @@ export const auth = betterAuth({
           value: user.id,
           expiresAt: new Date(Date.now() + INVITE_VALID_DAYS * 24 * 60 * 60 * 1000),
         });
-        await sendInviteEmail(user, token);
+        await sendUserInviteMail(
+          user,
+          `${appURL}/set-password?token=${token}`,
+          INVITE_VALID_DAYS
+        );
       } catch {
         // Without the link the account is unusable, so remove it to allow a retry
         await ctx.context.internalAdapter.deleteUser(user.id);
@@ -110,14 +135,12 @@ export const auth = betterAuth({
     }),
     organization({
       async sendInvitationEmail({ id, email, organization, inviter }) {
-        const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
-        const acceptURL = `${baseURL}/accept-invitation?id=${id}`;
-        await sendMail({
-          to: email,
-          subject: `Invitation to join ${organization.name}`,
-          text: `${inviter.user.name} invited you to join "${organization.name}" on Platzhalter.\n\nAccept the invitation: ${acceptURL}`,
-          html: `<p><strong>${inviter.user.name}</strong> invited you to join <strong>${organization.name}</strong> on Platzhalter.</p><p><a href="${acceptURL}">Accept invitation</a></p>`,
-        });
+        await sendOrganizationInviteMail(
+          email,
+          inviter.user.name,
+          organization.name,
+          `${appURL}/accept-invitation?id=${id}`
+        );
       },
     }),
   ],
