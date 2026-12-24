@@ -1,9 +1,23 @@
-import { betterAuth } from "better-auth";
+import { betterAuth, generateId } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt, admin, twoFactor, organization } from "better-auth/plugins";
 import { Pool } from "pg";
 import { sendMail } from "./mail";
 
 const port = process.env.FRONTEND_PORT || "3000";
+
+const INVITE_VALID_DAYS = 7;
+
+async function sendInviteEmail(user: { name: string; email: string }, token: string) {
+  const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
+  const setPasswordURL = `${baseURL}/set-password?token=${token}`;
+  await sendMail({
+    to: user.email,
+    subject: "You have been invited — Platzhalter",
+    text: `Hi ${user.name},\n\nAn account was created for you on Platzhalter. Set your password with the link below:\n\n${setPasswordURL}\n\nThe link is valid for ${INVITE_VALID_DAYS} days.`,
+    html: `<p>Hi <strong>${user.name}</strong>,</p><p>An account was created for you on Platzhalter. Set your password with the link below:</p><p><a href="${setPasswordURL}">Set password</a></p><p>The link is valid for ${INVITE_VALID_DAYS} days.</p>`,
+  });
+}
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || `http://localhost:${port}`,
@@ -12,6 +26,8 @@ export const auth = betterAuth({
   }),
   emailVerification: {
     sendOnSignUp: true,
+    // Lets users who never got or lost the first email request a new one by logging in
+    sendOnSignIn: true,
     autoSignInAfterVerification: false,
     async sendVerificationEmail({ user, token }) {
       const baseURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
@@ -24,9 +40,44 @@ export const auth = betterAuth({
       });
     },
   },
+  hooks: {
+    // Users created on the admin page have no password. They get a link to
+    // choose one, which BetterAuth handles as a password reset.
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/admin/create-user") return;
+      const { user } = (ctx.context.returned ?? {}) as {
+        user?: { id: string; name: string; email: string; emailVerified: boolean };
+      };
+      if (!user || user.emailVerified) return;
+
+      const token = generateId(24);
+      try {
+        await ctx.context.internalAdapter.createVerificationValue({
+          identifier: `reset-password:${token}`,
+          value: user.id,
+          expiresAt: new Date(Date.now() + INVITE_VALID_DAYS * 24 * 60 * 60 * 1000),
+        });
+        await sendInviteEmail(user, token);
+      } catch {
+        // Without the link the account is unusable, so remove it to allow a retry
+        await ctx.context.internalAdapter.deleteUser(user.id);
+        await ctx.context.internalAdapter.deleteVerificationByIdentifier(`reset-password:${token}`);
+        throw new APIError("BAD_GATEWAY", {
+          code: "INVITE_EMAIL_FAILED",
+          message: "The invitation email could not be sent",
+        });
+      }
+    }),
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    // The link was sent to the user's address, so using it also verifies the email
+    async onPasswordReset({ user }) {
+      if (user.emailVerified) return;
+      const { internalAdapter } = await auth.$context;
+      await internalAdapter.updateUser(user.id, { emailVerified: true });
+    },
   },
   user: {
     additionalFields: {
