@@ -1,0 +1,29 @@
+name: Backend image
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "backend/**"
+      - ".github/workflows/backend-image.yml"
+      - ".github/workflows/build-image.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: backend-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-image.yml
+    with:
+      name: backend
+      dokploy-app-id: sE8mqo9IdKH7mVIGihqhc
+    secrets:
+      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
