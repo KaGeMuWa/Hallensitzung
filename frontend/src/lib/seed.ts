@@ -14,6 +14,16 @@ export async function seedAdmin() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 
   try {
+    // The admin's address comes from our own config, so it needs no verification
+    // email. This also repairs admins created before the seed marked them verified.
+    const verified = await pool.query(
+      'UPDATE "user" SET "emailVerified" = TRUE WHERE email = $1 AND role = $2 AND NOT "emailVerified"',
+      [email.toLowerCase(), "admin"]
+    )
+    if (verified.rowCount) {
+      console.log(`[seed] Marked admin email as verified: ${email}`)
+    }
+
     // Check if any users exist
     const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM "user"')
     if (rows[0].count > 0) {
@@ -21,19 +31,12 @@ export async function seedAdmin() {
       return
     }
 
-    // Use BetterAuth's sign-up API to create the user (ensures correct password hashing)
-    const result = await auth.api.signUpEmail({
-      body: { email, password, name },
+    // Use BetterAuth's admin API (ensures correct password hashing). Unlike
+    // sign-up, it sets the role directly and sends no verification email.
+    await auth.api.createUser({
+      body: { email, password, name, role: "admin", data: { emailVerified: true } },
     })
-
-    if (result?.user?.id) {
-      // BetterAuth defaults role to 'moderator', promote to admin
-      await pool.query('UPDATE "user" SET role = $1 WHERE id = $2', [
-        "admin",
-        result.user.id,
-      ])
-      console.log(`[seed] Admin user created: ${name} (${email})`)
-    }
+    console.log(`[seed] Admin user created: ${name} (${email})`)
   } catch (err: any) {
     console.error("[seed] Failed to seed admin:", err?.message || err)
   } finally {
