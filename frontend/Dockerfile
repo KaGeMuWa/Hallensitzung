@@ -1,14 +1,15 @@
-# Multi-stage build for Next.js production with npm
+# Multi-stage build for Next.js production (dependencies installed with bun)
 FROM node:20-alpine AS base
 
 # Install libc6-compat for Alpine compatibility
 RUN apk add --no-cache libc6-compat
 
 # Dependencies stage
-FROM base AS deps
+# Install from bun.lock so builds use the same versions as development
+FROM oven/bun:1-alpine AS deps
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 # Builder stage
 FROM base AS builder
