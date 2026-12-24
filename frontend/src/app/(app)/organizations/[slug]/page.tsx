@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+import { useParams, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   Loader2Icon,
@@ -60,7 +60,9 @@ export default function OrgSettingsPage() {
   const t = useTranslations("org")
   const tc = useTranslations("common")
   const { data: session } = useSession()
-  const { activeOrg } = useOrg()
+  const { slug } = useParams<{ slug: string }>()
+  const { activeOrg, isLoading: orgLoading } = useOrg()
+  const isRequestedOrg = activeOrg?.slug === slug
 
   const [members, setMembers] = useState<FullOrgMember[]>([])
   const [invitations, setInvitations] = useState<FullOrgInvitation[]>([])
@@ -79,12 +81,33 @@ export default function OrgSettingsPage() {
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
+  // This page edits the active organization, so activate the one from the URL.
+  // If the user then switches or leaves it, follow that instead of undoing it.
+  const shownSlug = useRef<string | null>(null)
+  useEffect(() => {
+    if (orgLoading) return
+    if (isRequestedOrg) {
+      shownSlug.current = slug
+      return
+    }
+    if (shownSlug.current === slug) {
+      router.replace(activeOrg ? `/organizations/${activeOrg.slug}` : "/events")
+      return
+    }
+    authClient.organization
+      .setActive({ organizationSlug: slug })
+      .then(({ data, error }) => {
+        if (error || !data) router.replace("/events")
+      })
+      .catch(() => router.replace("/events"))
+  }, [orgLoading, isRequestedOrg, activeOrg, slug, router])
+
   useEffect(() => {
     if (activeOrg?.name) setOrgName(activeOrg.name)
   }, [activeOrg?.name])
 
   useEffect(() => {
-    if (!activeOrg?.id) return
+    if (!activeOrg?.id || !isRequestedOrg) return
     setLoading(true)
     authClient.organization
       .getFullOrganization({ query: { organizationId: activeOrg.id } })
@@ -99,7 +122,7 @@ export default function OrgSettingsPage() {
         }
       })
       .finally(() => setLoading(false))
-  }, [activeOrg?.id])
+  }, [activeOrg?.id, isRequestedOrg])
 
   async function handleRename(e: React.FormEvent) {
     e.preventDefault()
@@ -210,7 +233,7 @@ export default function OrgSettingsPage() {
     router.replace("/events")
   }
 
-  if (loading) {
+  if (loading || !isRequestedOrg) {
     return (
       <div className="flex items-center justify-center py-12">
         <Loader2Icon className="size-8 animate-spin text-muted-foreground" />

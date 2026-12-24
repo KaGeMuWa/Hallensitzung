@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { BuildingIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
+import { BuildingIcon, ChevronDownIcon, PlusIcon, SettingsIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -65,6 +65,14 @@ export function OrgSwitcher() {
           </DropdownMenuItem>
         ))}
         {orgs.length > 0 && <DropdownMenuSeparator />}
+        {activeOrg && (
+          <DropdownMenuItem
+            onClick={() => router.push(`/organizations/${activeOrg.slug}`)}
+          >
+            <SettingsIcon className="size-4" />
+            <span>{t("settings")}</span>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => router.push("/organizations/new")}>
           <PlusIcon className="size-4" />
           <span>{t("create")}</span>
