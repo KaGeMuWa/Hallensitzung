@@ -1,9 +1,8 @@
 import { betterAuth, generateId } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { jwt, admin, twoFactor, organization } from "better-auth/plugins";
+import { jwt, admin, twoFactor } from "better-auth/plugins";
 import { Pool } from "pg";
 import {
-  sendOrganizationInviteMail,
   sendUserInviteMail,
   sendVerificationMail,
 } from "./mail-templates";
@@ -14,46 +13,12 @@ const INVITE_VALID_DAYS = 7;
 
 const appURL = process.env.BETTER_AUTH_URL || `http://localhost:${port}`;
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
-
-/** The organization the user worked in last, or else the one they joined first. */
-async function findDefaultOrganization(userId: string): Promise<string | null> {
-  const { rows } = await pool.query(
-    `SELECT m."organizationId" AS id
-     FROM member m
-     WHERE m."userId" = $1
-     ORDER BY (
-       SELECT MAX(s."updatedAt") FROM session s
-       WHERE s."userId" = m."userId" AND s."activeOrganizationId" = m."organizationId"
-     ) DESC NULLS LAST, m."createdAt"
-     LIMIT 1`,
-    [userId]
-  );
-  return rows[0]?.id ?? null;
-}
-
 export const auth = betterAuth({
   baseURL: appURL,
-  database: pool,
-  databaseHooks: {
-    session: {
-      create: {
-        // BetterAuth starts every session without an active organization
-        async before(session) {
-          return {
-            data: {
-              ...session,
-              activeOrganizationId: await findDefaultOrganization(session.userId),
-            },
-          };
-        },
-      },
-    },
-  },
+  database: new Pool({
+    connectionString: process.env.DATABASE_URL,
+  }),
   emailVerification: {
-    sendOnSignUp: true,
     // Lets users who never got or lost the first email request a new one by logging in
     sendOnSignIn: true,
     autoSignInAfterVerification: false,
@@ -96,6 +61,8 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    // Every user sees all events and guests, so only admins can add users
+    disableSignUp: true,
     requireEmailVerification: true,
     // The link was sent to the user's address, so using it also verifies the email
     async onPasswordReset({ user }) {
@@ -131,16 +98,6 @@ export const auth = betterAuth({
         keyPairConfig: {
           alg: "RS256",
         },
-      },
-    }),
-    organization({
-      async sendInvitationEmail({ id, email, organization, inviter }) {
-        await sendOrganizationInviteMail(
-          email,
-          inviter.user.name,
-          organization.name,
-          `${appURL}/accept-invitation?id=${id}`
-        );
       },
     }),
   ],

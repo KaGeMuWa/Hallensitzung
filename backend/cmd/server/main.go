@@ -58,7 +58,7 @@ func main() {
 	api.Get("/health", h.Health.HealthCheck)
 
 	// Protected routes (JWT required)
-	v1 := api.Group("/v1", middleware.JWTAuth(cfg.JWTSecret, cfg.JWKSURL), middleware.OptionalOrg(pool))
+	v1 := api.Group("/v1", middleware.JWTAuth(cfg.JWTSecret, cfg.JWKSURL))
 
 	// Events
 	v1.Get("/events", h.Event.List)
@@ -134,9 +134,13 @@ func errorHandler(c *fiber.Ctx, err error) error {
 	if e, ok := err.(*fiber.Error); ok {
 		code = e.Code
 	}
+	errCode := "INTERNAL_ERROR"
+	if code == fiber.StatusNotFound {
+		errCode = "NOT_FOUND"
+	}
 	return c.Status(code).JSON(fiber.Map{
 		"error":      err.Error(),
-		"code":       "INTERNAL_ERROR",
+		"code":       errCode,
 		"request_id": c.GetRespHeader("X-Request-ID"),
 	})
 }
