@@ -163,6 +163,8 @@ UPDATE settings
 SET hall_length = $1, hall_width = $2,
     table_length = $3, table_width = $4, table_count = $5,
     chair_length = $6, chair_width = $7, chair_count = $8,
+    stairs_width = $9, stairs_depth = $10, stairs_steps = $11,
+    table_arrangement = $12,
     updated_at = NOW()
 RETURNING *;
 

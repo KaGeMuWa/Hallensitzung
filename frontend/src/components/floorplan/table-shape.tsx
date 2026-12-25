@@ -9,12 +9,13 @@ interface TableShapeProps {
   problem?: boolean
 }
 
-/** A table with its chairs, drawn to scale in centimetres. */
+/** A logical table (two physical tables) with its chairs, drawn to scale in centimetres. */
 export function TableShape({ table, settings, selected, problem }: TableShapeProps) {
   const { chair_length: chairLength, chair_width: chairWidth } = settings
   // Not the primary color: it is red as well and would look like a problem
   const color = problem ? "var(--destructive)" : selected ? "var(--foreground)" : "var(--muted-foreground)"
   const { x, y, width, height, rotation } = table
+  const endToEnd = settings.table_arrangement === "end_to_end"
 
   return (
     <>
@@ -45,6 +46,16 @@ export function TableShape({ table, settings, selected, problem }: TableShapePro
         stroke={color}
         strokeWidth={selected ? 8 : 4}
       />
+      {/* Joint between the two physical tables */}
+      <line
+        x1={endToEnd ? x : x - width / 2}
+        x2={endToEnd ? x : x + width / 2}
+        y1={endToEnd ? y - height / 2 : y}
+        y2={endToEnd ? y + height / 2 : y}
+        transform={`rotate(${rotation} ${x} ${y})`}
+        stroke={selected ? "var(--background)" : color}
+        strokeWidth={4}
+      />
       <text
         x={x}
         y={y}
@@ -53,6 +64,9 @@ export function TableShape({ table, settings, selected, problem }: TableShapePro
         dominantBaseline="central"
         transform={`rotate(${rotation % 180 === 90 ? -90 : 0} ${x} ${y})`}
         fill={selected ? "var(--background)" : "var(--foreground)"}
+        stroke={selected ? color : "var(--secondary)"}
+        strokeWidth={8}
+        paintOrder="stroke"
         pointerEvents="none"
       >
         {table.label}

@@ -1,3 +1,5 @@
+import type { Settings } from "@/lib/types"
+
 /**
  * Geometry of the hall, digitized from the scanned architect's plan (1:100).
  *
@@ -38,7 +40,14 @@ export interface Hall {
   openings: HallOpening[]
   /** Outline of the stage including the apron that reaches into the hall. */
   stage: Point[]
+  /** Fixed stairs at the side of the stage */
   stageStairs: Rect & { steps: number }
+}
+
+/** The hall as it is furnished, with the stairs from the settings. */
+export interface FurnishedHall extends Hall {
+  /** Stairs in the middle of the hall, leading from the floor onto the stage */
+  centerStairs: Rect & { steps: number }
 }
 
 const WIDTH = 2412
@@ -121,7 +130,8 @@ const PLAN: Hall = {
  * Fit the plan to the measured size of the hall. Doors and columns move
  * proportionally along their wall; wall thickness and stage depth are kept.
  */
-export function buildHall(length: number, width: number): Hall {
+export function buildHall(settings: Settings): FurnishedHall {
+  const { hall_length: length, hall_width: width } = settings
   const fit = (v: number, planSize: number, size: number) => {
     if (v <= 0) return v
     if (v >= planSize) return v + size - planSize
@@ -140,6 +150,7 @@ export function buildHall(length: number, width: number): Hall {
 
   const stairs = PLAN.stageStairs
   const stairsTop = fitY(stairs.y)
+  const stage = PLAN.stage.map((p) => ({ x: shiftX(p.x), y: fitY(p.y) }))
   return {
     width: length,
     height: width,
@@ -149,7 +160,14 @@ export function buildHall(length: number, width: number): Hall {
       const along = o.side === "left" ? fitY : fitX
       return { ...o, from: along(o.from), to: along(o.to) }
     }),
-    stage: PLAN.stage.map((p) => ({ x: shiftX(p.x), y: fitY(p.y) })),
+    stage,
+    centerStairs: {
+      x: Math.min(...stage.map((p) => p.x)) - settings.stairs_depth,
+      y: (width - settings.stairs_width) / 2,
+      width: settings.stairs_depth,
+      height: settings.stairs_width,
+      steps: settings.stairs_steps,
+    },
     stageStairs: {
       ...stairs,
       x: shiftX(stairs.x),

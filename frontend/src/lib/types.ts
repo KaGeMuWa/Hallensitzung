@@ -19,6 +19,8 @@ export interface FloorPlan {
 export interface FloorPlanLayout {
   tables: FloorPlanTable[]
   shapes?: FloorPlanShape[]
+  /** Area reserved for the music */
+  music?: FloorPlanRect | null
   width: number
   height: number
 }
@@ -33,6 +35,12 @@ export interface Settings {
   chair_length: number
   chair_width: number
   chair_count: number | null
+  /** Stairs in the middle of the stage front. */
+  stairs_width: number
+  stairs_depth: number
+  stairs_steps: number
+  /** How the two physical tables of one logical table stand. */
+  table_arrangement: "end_to_end" | "side_by_side"
   updated_at: string
 }
 
@@ -40,7 +48,7 @@ export interface Settings {
 export interface SeatingPlan {
   id: string
   name: string
-  layout: { tables: FloorPlanTable[] }
+  layout: Pick<FloorPlanLayout, "tables" | "music">
   version: number
   created_at: string
   updated_at: string
@@ -54,14 +62,18 @@ export interface EdgeConfig {
   seatCount: number
 }
 
-export interface FloorPlanTable {
-  id: string
-  label: string
+/** Rectangle given by its center, rotated in degrees. */
+export interface FloorPlanRect {
   x: number
   y: number
   width: number
   height: number
   rotation: number
+}
+
+export interface FloorPlanTable extends FloorPlanRect {
+  id: string
+  label: string
   edges: Record<EdgeId, EdgeConfig>
 }
 

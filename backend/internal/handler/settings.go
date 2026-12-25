@@ -24,6 +24,11 @@ type updateSettingsRequest struct {
 	ChairLength int32  `json:"chair_length"`
 	ChairWidth  int32  `json:"chair_width"`
 	ChairCount  *int32 `json:"chair_count"`
+	StairsWidth int32  `json:"stairs_width"`
+	StairsDepth int32  `json:"stairs_depth"`
+	StairsSteps int32  `json:"stairs_steps"`
+	// How the two physical tables of one logical table stand
+	TableArrangement string `json:"table_arrangement"`
 }
 
 func (r updateSettingsRequest) valid() bool {
@@ -33,6 +38,9 @@ func (r updateSettingsRequest) valid() bool {
 	return between(r.HallLength, 500, 10000) && between(r.HallWidth, 500, 10000) &&
 		between(r.TableLength, 20, 500) && between(r.TableWidth, 20, 500) &&
 		between(r.ChairLength, 20, 150) && between(r.ChairWidth, 20, 150) &&
+		between(r.StairsWidth, 50, 1000) && between(r.StairsDepth, 20, 500) &&
+		between(r.StairsSteps, 1, 20) &&
+		(r.TableArrangement == "end_to_end" || r.TableArrangement == "side_by_side") &&
 		count(r.TableCount) && count(r.ChairCount)
 }
 
@@ -64,14 +72,18 @@ func (h *SettingsHandler) Update(c *fiber.Ctx) error {
 	}
 
 	settings, err := h.q.UpdateSettings(c.Context(), queries.UpdateSettingsParams{
-		HallLength:  req.HallLength,
-		HallWidth:   req.HallWidth,
-		TableLength: req.TableLength,
-		TableWidth:  req.TableWidth,
-		TableCount:  req.TableCount,
-		ChairLength: req.ChairLength,
-		ChairWidth:  req.ChairWidth,
-		ChairCount:  req.ChairCount,
+		HallLength:       req.HallLength,
+		HallWidth:        req.HallWidth,
+		TableLength:      req.TableLength,
+		TableWidth:       req.TableWidth,
+		TableCount:       req.TableCount,
+		ChairLength:      req.ChairLength,
+		ChairWidth:       req.ChairWidth,
+		ChairCount:       req.ChairCount,
+		StairsWidth:      req.StairsWidth,
+		StairsDepth:      req.StairsDepth,
+		StairsSteps:      req.StairsSteps,
+		TableArrangement: req.TableArrangement,
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

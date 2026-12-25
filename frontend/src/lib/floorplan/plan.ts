@@ -1,7 +1,7 @@
-import type { EdgeId, FloorPlanTable, Settings } from "@/lib/types"
+import type { EdgeId, FloorPlanRect, FloorPlanTable, Settings } from "@/lib/types"
 import { generateId } from "./constants"
 import { rotatePoint } from "./geometry"
-import type { Hall, Point } from "./hall"
+import type { FurnishedHall as Hall, Point } from "./hall"
 
 const SNAP_DISTANCE = 15
 const GRID = 5
@@ -10,15 +10,22 @@ const TOLERANCE = 1
 /** Space between the table edge and a chair. */
 export const CHAIR_GAP = 3
 
-export type TableProblem = "outside" | "stage" | "overlap" | "crowded" | "chairs"
+export type TableProblem = "outside" | "stage" | "overlap" | "crowded" | "chairs" | "music"
+
+/** One logical table always consists of two physical tables. */
+export const TABLES_PER_UNIT = 2
+
+/** Size of one logical table, i.e. of its two physical tables together. */
+export function unitSize(settings: Settings): { width: number; height: number } {
+  const { table_length: length, table_width: width } = settings
+  return settings.table_arrangement === "end_to_end"
+    ? { width: length * TABLES_PER_UNIT, height: width }
+    : { width: length, height: width * TABLES_PER_UNIT }
+}
 
 /** Plans store no reliable size: the tables always have the size from the settings. */
 export function withTableSize(tables: FloorPlanTable[], settings: Settings): FloorPlanTable[] {
-  return tables.map((t) => ({
-    ...t,
-    width: settings.table_length,
-    height: settings.table_width,
-  }))
+  return tables.map((t) => ({ ...t, ...unitSize(settings) }))
 }
 
 export function createTable(
@@ -32,8 +39,7 @@ export function createTable(
     id: `table-${generateId()}`,
     label,
     ...position,
-    width: settings.table_length,
-    height: settings.table_width,
+    ...unitSize(settings),
     rotation,
     edges: {
       top: { seatCount: seatsPerSide },
@@ -44,13 +50,15 @@ export function createTable(
   }
 }
 
-/** How many chairs fit side by side along the long side of a table. */
+/** How many chairs fit along the long side of a table, with nobody sitting at the joint. */
 export function chairsPerSide(settings: Settings): number {
-  return Math.min(20, Math.floor(settings.table_length / settings.chair_width))
+  const perTable = Math.floor(settings.table_length / settings.chair_width)
+  const tablesPerSide = settings.table_arrangement === "end_to_end" ? TABLES_PER_UNIT : 1
+  return Math.min(20, perTable * tablesPerSide)
 }
 
-/** Rectangle around the table center, given in the table's own axes, as hall coordinates. */
-function rotatedRect(t: FloorPlanTable, x1: number, y1: number, x2: number, y2: number): Point[] {
+/** Rectangle around the center of t, given in the axes of t, as hall coordinates. */
+function rotatedRect(t: FloorPlanRect, x1: number, y1: number, x2: number, y2: number): Point[] {
   return [
     [x1, y1],
     [x2, y1],
@@ -59,7 +67,7 @@ function rotatedRect(t: FloorPlanTable, x1: number, y1: number, x2: number, y2: 
   ].map(([dx, dy]) => rotatePoint(t.x + dx, t.y + dy, t.x, t.y, t.rotation))
 }
 
-function tableCorners(t: FloorPlanTable): Point[] {
+function rectCorners(t: FloorPlanRect): Point[] {
   return rotatedRect(t, -t.width / 2, -t.height / 2, t.width / 2, t.height / 2)
 }
 
@@ -93,9 +101,9 @@ function chairAreas(t: FloorPlanTable, settings: Settings): Point[][] {
   return areas
 }
 
-/** Axis-aligned box around the rotated table top. */
-function tableBox(t: FloorPlanTable) {
-  const corners = tableCorners(t)
+/** Axis-aligned box around the rotated rectangle. */
+function boundingBox(t: FloorPlanRect) {
+  const corners = rectCorners(t)
   const xs = corners.map((p) => p.x)
   const ys = corners.map((p) => p.y)
   return {
@@ -129,17 +137,20 @@ function polygonsOverlap(a: Point[], b: Point[]): boolean {
   return true
 }
 
-/** The part of the stage that reaches into the hall, including the stairs. */
-function stageApron(hall: Hall): Point[] {
+/** What stands in the hall in front of the stage wall: the apron with its side stairs, and the center stairs. */
+function stageObstacles(hall: Hall): Point[][] {
   const left = Math.min(...hall.stage.map((p) => p.x))
   const front = hall.stage.filter((p) => p.x === left).map((p) => p.y)
-  const top = Math.min(...front)
-  const bottom = Math.max(...front)
+  const box = (x1: number, y1: number, x2: number, y2: number): Point[] => [
+    { x: x1, y: y1 },
+    { x: x2, y: y1 },
+    { x: x2, y: y2 },
+    { x: x1, y: y2 },
+  ]
+  const stairs = hall.centerStairs
   return [
-    { x: left, y: top },
-    { x: hall.width, y: top },
-    { x: hall.width, y: bottom },
-    { x: left, y: bottom },
+    box(left, Math.min(...front), hall.width, Math.max(...front)),
+    box(stairs.x, stairs.y, stairs.x + stairs.width, stairs.y + stairs.height),
   ]
 }
 
@@ -147,28 +158,25 @@ function stageApron(hall: Hall): Point[] {
 export function findProblems(
   tables: FloorPlanTable[],
   hall: Hall,
-  settings: Settings
+  settings: Settings,
+  music: FloorPlanRect | null
 ): Map<string, TableProblem> {
   const problems = new Map<string, TableProblem>()
-  const apron = stageApron(hall)
+  const obstacles = stageObstacles(hall)
+  const musicCorners = music && rectCorners(music)
+  const size = unitSize(settings)
   const shapes = tables.map((table) => ({
     table,
-    top: tableCorners(table),
+    top: rectCorners(table),
     chairs: chairAreas(table, settings),
   }))
   // Tables farther apart than this cannot touch, not even with their chairs
   const reach =
-    Math.hypot(settings.table_length, settings.table_width) +
+    Math.hypot(size.width, size.height) +
     2 * (settings.chair_length + settings.chair_width + CHAIR_GAP)
 
-  const isOutside = (polygon: Point[]) =>
-    polygon.some(
-      (p) =>
-        p.x < -TOLERANCE ||
-        p.y < -TOLERANCE ||
-        p.x > hall.width + TOLERANCE ||
-        p.y > hall.height + TOLERANCE
-    )
+  const isOutside = (polygon: Point[]) => leavesHall(polygon, hall)
+  const hitsStage = (polygon: Point[]) => obstacles.some((o) => polygonsOverlap(polygon, o))
 
   for (const { table, top, chairs } of shapes) {
     const near = shapes.filter(
@@ -180,14 +188,16 @@ export function findProblems(
     })
 
     if (isOutside(top)) problems.set(table.id, "outside")
-    else if (polygonsOverlap(top, apron)) problems.set(table.id, "stage")
+    else if (hitsStage(top)) problems.set(table.id, "stage")
     else if (near.some((o) => polygonsOverlap(top, o.top))) problems.set(table.id, "overlap")
+    else if (musicCorners && [top, ...chairs].some((s) => polygonsOverlap(s, musicCorners)))
+      problems.set(table.id, "music")
     else if (crowded) problems.set(table.id, "crowded")
     else if (
       chairs.some(
         (c) =>
           isOutside(c) ||
-          polygonsOverlap(c, apron) ||
+          hitsStage(c) ||
           near.some((o) => [o.top, ...o.chairs].some((other) => polygonsOverlap(c, other)))
       )
     )
@@ -197,18 +207,42 @@ export function findProblems(
   return problems
 }
 
-/** Align a dragged table with the edges and centers of nearby tables, else with the grid. */
-export function snapTable(table: FloorPlanTable, others: FloorPlanTable[]): Point {
-  const box = tableBox(table)
+function leavesHall(polygon: Point[], hall: Hall): boolean {
+  return polygon.some(
+    (p) =>
+      p.x < -TOLERANCE ||
+      p.y < -TOLERANCE ||
+      p.x > hall.width + TOLERANCE ||
+      p.y > hall.height + TOLERANCE
+  )
+}
+
+/** The music may stand on the hall floor or on the stage, but not across the stage front. */
+export function isMusicMisplaced(music: FloorPlanRect, hall: Hall): boolean {
+  const corners = rectCorners(music)
+  const front = Math.min(...hall.stage.map((p) => p.x))
+  const back = Math.max(...hall.stage.map((p) => p.x))
+  const onStage = corners.every(
+    (p) => p.x >= front && p.x <= back && p.y >= 0 && p.y <= hall.height
+  )
+  if (onStage) return false
+  return (
+    leavesHall(corners, hall) || stageObstacles(hall).some((o) => polygonsOverlap(corners, o))
+  )
+}
+
+/** Align a dragged item with the edges and centers of nearby items, else with the grid. */
+export function snapRect(item: FloorPlanRect, others: FloorPlanRect[]): Point {
+  const box = boundingBox(item)
   const own = {
-    x: [box.left, table.x, box.right],
-    y: [box.top, table.y, box.bottom],
+    x: [box.left, item.x, box.right],
+    y: [box.top, item.y, box.bottom],
   }
   let dx: number | null = null
   let dy: number | null = null
 
   for (const other of others) {
-    const o = tableBox(other)
+    const o = boundingBox(other)
     for (const target of [o.left, other.x, o.right]) {
       for (const edge of own.x) {
         const d = target - edge
@@ -225,27 +259,38 @@ export function snapTable(table: FloorPlanTable, others: FloorPlanTable[]): Poin
 
   const toGrid = (v: number) => Math.round(v / GRID) * GRID
   return {
-    x: dx === null ? toGrid(table.x) : table.x + dx,
-    y: dy === null ? toGrid(table.y) : table.y + dy,
+    x: dx === null ? toGrid(item.x) : item.x + dx,
+    y: dy === null ? toGrid(item.y) : item.y + dy,
   }
 }
 
-/** First spot in the hall where a new table including its chairs fits. */
-export function findFreeSpot(tables: FloorPlanTable[], hall: Hall, settings: Settings): Point {
-  const chairs = settings.chair_length + CHAIR_GAP
-  const w = settings.table_length
-  const h = settings.table_width + 2 * chairs
+/** First spot in the hall where a rectangle of the given size fits. */
+export function findFreeSpot(
+  size: { width: number; height: number },
+  tables: FloorPlanTable[],
+  music: FloorPlanRect | null,
+  hall: Hall,
+  settings: Settings
+): Point {
   const occupied = [
-    ...tables.map((t) => tableCorners({ ...t, height: t.height + 2 * chairs })),
-    stageApron(hall),
+    ...tables.flatMap((t) => [rectCorners(t), ...chairAreas(t, settings)]),
+    ...stageObstacles(hall),
+    ...(music ? [rectCorners(music)] : []),
   ]
+  const { width: w, height: h } = size
   for (let y = h / 2 + 50; y <= hall.height - h / 2; y += 50) {
     for (let x = w / 2 + 50; x <= hall.width - w / 2; x += 50) {
-      const spot = tableCorners({ x, y, width: w, height: h, rotation: 0 } as FloorPlanTable)
+      const spot = rectCorners({ x, y, ...size, rotation: 0 })
       if (!occupied.some((o) => polygonsOverlap(spot, o))) return { x, y }
     }
   }
   return { x: hall.width / 2, y: hall.height / 2 }
+}
+
+/** Size of an unrotated table including chairs on both long sides. */
+export function unitSizeWithChairs(settings: Settings): { width: number; height: number } {
+  const { width, height } = unitSize(settings)
+  return { width, height: height + 2 * (settings.chair_length + CHAIR_GAP) }
 }
 
 export interface RowOptions {
@@ -258,7 +303,7 @@ export interface RowOptions {
   direction: "along" | "across"
 }
 
-/** Fill the hall with even rows of touching tables, centered in front of the stage. */
+/** Fill the hall with even rows of touching tables, centered in front of the stage stairs. */
 export function createRows(
   options: RowOptions,
   hall: Hall,
@@ -266,14 +311,15 @@ export function createRows(
   label: (number: number) => string
 ): FloorPlanTable[] {
   const { rows, tablesPerRow, seatsPerSide, gap, direction } = options
-  const centerX = Math.min(...hall.stage.map((p) => p.x)) / 2
+  const centerX = hall.centerStairs.x / 2
   const centerY = hall.height / 2
-  const pitch = settings.table_width + gap
+  const size = unitSize(settings)
+  const pitch = size.height + gap
   const tables: FloorPlanTable[] = []
 
   for (let row = 0; row < rows; row++) {
     for (let i = 0; i < tablesPerRow; i++) {
-      const lengthwise = (i - (tablesPerRow - 1) / 2) * settings.table_length
+      const lengthwise = (i - (tablesPerRow - 1) / 2) * size.width
       const crosswise = (row - (rows - 1) / 2) * pitch
       const position =
         direction === "along"

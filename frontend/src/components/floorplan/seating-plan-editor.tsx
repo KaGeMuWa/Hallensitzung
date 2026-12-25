@@ -8,6 +8,7 @@ import {
   CopyIcon,
   Loader2Icon,
   MinusIcon,
+  MusicIcon,
   PlusIcon,
   RotateCwIcon,
   Rows3Icon,
@@ -43,26 +44,45 @@ import { apiFetch } from "@/lib/api"
 import { generateId, getTotalSeatCount } from "@/lib/floorplan"
 import { buildHall } from "@/lib/floorplan/hall"
 import {
+  TABLES_PER_UNIT,
   chairsPerSide,
   createRows,
   createTable,
   findFreeSpot,
   findProblems,
-  snapTable,
+  isMusicMisplaced,
+  snapRect,
+  unitSizeWithChairs,
   withTableSize,
   type RowOptions,
 } from "@/lib/floorplan/plan"
 import { toast } from "sonner"
-import type { EdgeId, FloorPlanTable, SeatingPlan, Settings } from "@/lib/types"
+import type { EdgeId, FloorPlanRect, FloorPlanTable, SeatingPlan, Settings } from "@/lib/types"
 
 const EDGES: EdgeId[] = ["top", "right", "bottom", "left"]
 const MAX_ZOOM = 6
+/** Selection id of the music area, table ids start with "table-" */
+const MUSIC_ID = "music"
+const MUSIC_COLOR = "#3b82f6"
+// Same limits as in the backend
+const MUSIC_MIN = 50
+const MUSIC_MAX = 2000
+const DEFAULT_MUSIC_SIZE = { width: 400, height: 300 }
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-5, 0],
   ArrowRight: [5, 0],
   ArrowUp: [0, -5],
   ArrowDown: [0, 5],
 }
+
+const PROBLEM_KEYS = {
+  outside: "outside",
+  stage: "stage",
+  overlap: "overlap",
+  crowded: "crowded",
+  chairs: "blockedChairs",
+  music: "inMusic",
+} as const
 
 /** Side of the screen on which an edge appears once the table is rotated. */
 function visibleSide(edge: EdgeId, rotation: number): EdgeId {
@@ -83,6 +103,7 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
 
   const [name, setName] = useState(plan.name)
   const [tables, setTables] = useState(() => withTableSize(plan.layout.tables, settings))
+  const [music, setMusic] = useState<FloorPlanRect | null>(plan.layout.music ?? null)
   const [version, setVersion] = useState(plan.version)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -90,11 +111,15 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
   const [saving, setSaving] = useState(false)
   const [rowsOpen, setRowsOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
-  // Offset between the pointer and the center of the dragged table
+  // Offset between the pointer and the center of the dragged item
   const drag = useRef<{ id: string; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null>(null)
 
-  const hall = useMemo(() => buildHall(settings.hall_length, settings.hall_width), [settings])
-  const problems = useMemo(() => findProblems(tables, hall, settings), [tables, hall, settings])
+  const hall = useMemo(() => buildHall(settings), [settings])
+  const problems = useMemo(
+    () => findProblems(tables, hall, settings, music),
+    [tables, hall, settings, music]
+  )
+  const musicMisplaced = music !== null && isMusicMisplaced(music, hall)
   const chairCount = tables.reduce((n, table) => n + getTotalSeatCount(table), 0)
   const selected = tables.find((table) => table.id === selectedId)
 
@@ -112,6 +137,36 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
 
   function changeTable(id: string, change: (table: FloorPlanTable) => Partial<FloorPlanTable>) {
     changeTables((prev) => prev.map((tb) => (tb.id === id ? { ...tb, ...change(tb) } : tb)))
+  }
+
+  function changeMusic(change: Partial<FloorPlanRect>) {
+    setMusic((prev) => prev && { ...prev, ...change })
+    setDirty(true)
+  }
+
+  function addMusic() {
+    const spot = findFreeSpot(DEFAULT_MUSIC_SIZE, tables, null, hall, settings)
+    setMusic({ ...spot, ...DEFAULT_MUSIC_SIZE, rotation: 0 })
+    setSelectedId(MUSIC_ID)
+    setDirty(true)
+  }
+
+  function removeMusic() {
+    setMusic(null)
+    setSelectedId(null)
+    setDirty(true)
+  }
+
+  function moveItem(id: string, change: (item: FloorPlanRect) => { x: number; y: number }) {
+    if (id === MUSIC_ID) {
+      if (music) changeMusic(change(music))
+    } else {
+      changeTable(id, change)
+    }
+  }
+
+  function freeTableSpot() {
+    return findFreeSpot(unitSizeWithChairs(settings), tables, music, hall, settings)
   }
 
   function nextLabel() {
@@ -139,47 +194,66 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
     return new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
   }
 
-  function handlePointerDown(e: React.PointerEvent<SVGGElement>, table: FloorPlanTable) {
+  function handlePointerDown(e: React.PointerEvent<SVGGElement>, id: string, item: FloorPlanRect) {
     if (e.button !== 0) return
     const point = toPlan(e)
     if (!point) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = {
-      id: table.id,
-      dx: point.x - table.x,
-      dy: point.y - table.y,
+      id,
+      dx: point.x - item.x,
+      dy: point.y - item.y,
       startX: e.clientX,
       startY: e.clientY,
       moved: false,
     }
-    setSelectedId(table.id)
+    setSelectedId(id)
   }
 
-  function handlePointerMove(e: React.PointerEvent<SVGGElement>, table: FloorPlanTable) {
+  function handlePointerMove(e: React.PointerEvent<SVGGElement>, id: string, item: FloorPlanRect) {
     const d = drag.current
-    if (d?.id !== table.id) return
-    // A tap selects the table and must not move it
+    if (d?.id !== id) return
+    // A tap selects the item and must not move it
     if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 5) return
     d.moved = true
     const point = toPlan(e)
     if (!point) return
-    const moved = { ...table, x: point.x - d.dx, y: point.y - d.dy }
-    const position = snapTable(moved, tables.filter((other) => other.id !== table.id))
-    changeTable(table.id, () => position)
+    const moved = { ...item, x: point.x - d.dx, y: point.y - d.dy }
+    const others: FloorPlanRect[] = tables.filter((other) => other.id !== id)
+    if (music && id !== MUSIC_ID) others.push(music)
+    const position = snapRect(moved, others)
+    moveItem(id, () => position)
   }
 
-  function handleKeyDown(e: React.KeyboardEvent, table: FloorPlanTable) {
+  function handleKeyDown(e: React.KeyboardEvent, id: string) {
     if (e.key in ARROWS) {
       const [dx, dy] = ARROWS[e.key]
-      changeTable(table.id, (tb) => ({ x: tb.x + dx, y: tb.y + dy }))
+      moveItem(id, (item) => ({ x: item.x + dx, y: item.y + dy }))
     } else if (e.key === "Delete" || e.key === "Backspace") {
-      removeTable(table.id)
+      if (id === MUSIC_ID) removeMusic()
+      else removeTable(id)
     } else if (e.key === "Enter" || e.key === " ") {
-      setSelectedId(table.id)
+      setSelectedId(id)
     } else {
       return
     }
     e.preventDefault()
+  }
+
+  /** Props that make an SVG group selectable and movable. */
+  function itemProps(id: string, item: FloorPlanRect) {
+    return {
+      role: "button",
+      tabIndex: 0,
+      "aria-pressed": id === selectedId,
+      className: "cursor-move outline-none focus-visible:opacity-70",
+      style: { touchAction: "none" },
+      onPointerDown: (e: React.PointerEvent<SVGGElement>) => handlePointerDown(e, id, item),
+      onPointerMove: (e: React.PointerEvent<SVGGElement>) => handlePointerMove(e, id, item),
+      onPointerUp: () => (drag.current = null),
+      onPointerCancel: () => (drag.current = null),
+      onKeyDown: (e: React.KeyboardEvent) => handleKeyDown(e, id),
+    }
   }
 
   // ── Saving ──────────────────────────────────────────────────
@@ -190,7 +264,7 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
     try {
       const saved = await apiFetch<SeatingPlan>(`/seating-plans/${plan.id}`, {
         method: "PUT",
-        body: JSON.stringify({ name, layout: { tables }, version }),
+        body: JSON.stringify({ name, layout: { tables, music }, version }),
       })
       setName(saved.name)
       setVersion(saved.version)
@@ -205,7 +279,12 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
   }
 
   const stock = [
-    { label: t("tables"), used: tables.length, available: settings.table_count },
+    { label: t("tables"), used: tables.length, available: null },
+    {
+      label: t("singleTables"),
+      used: tables.length * TABLES_PER_UNIT,
+      available: settings.table_count,
+    },
     { label: t("chairs"), used: chairCount, available: settings.chair_count },
   ]
 
@@ -250,7 +329,7 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
           className="h-11"
           onClick={() =>
             addTable(
-              createTable(settings, nextLabel(), findFreeSpot(tables, hall, settings), chairsPerSide(settings))
+              createTable(settings, nextLabel(), freeTableSpot(), chairsPerSide(settings))
             )
           }
         >
@@ -260,6 +339,10 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
         <Button variant="outline" className="h-11" onClick={() => setRowsOpen(true)}>
           <Rows3Icon />
           {t("rows")}
+        </Button>
+        <Button variant="outline" className="h-11" disabled={music !== null} onClick={addMusic}>
+          <MusicIcon />
+          {t("addMusic")}
         </Button>
         <div className="flex gap-1">
           <Button
@@ -295,10 +378,15 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
         })}
       </div>
 
+      {musicMisplaced && (
+        <p role="status" className="text-sm text-destructive">
+          {t("musicMisplaced")}
+        </p>
+      )}
       {problems.size > 0 && (
         <p role="status" className="text-sm text-destructive">
           {t("problems", { count: problems.size })}{" "}
-          {[...new Set(problems.values())].map((problem) => t(problem === "chairs" ? "blockedChairs" : problem)).join(", ")}
+          {[...new Set(problems.values())].map((problem) => t(PROBLEM_KEYS[problem])).join(", ")}
         </p>
       )}
 
@@ -307,20 +395,21 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
           <div className="max-h-[75vh] overflow-auto rounded-xl border bg-background">
             <div style={{ width: `${zoom * 100}%` }}>
               <HallPlan hall={hall} className="block w-full select-none">
+                {music && (
+                  <g aria-label={t("music")} {...itemProps(MUSIC_ID, music)}>
+                    <MusicShape
+                      music={music}
+                      label={t("music")}
+                      selected={selectedId === MUSIC_ID}
+                      problem={musicMisplaced}
+                    />
+                  </g>
+                )}
                 {tables.map((table) => (
                   <g
                     key={table.id}
-                    role="button"
-                    tabIndex={0}
                     aria-label={table.label}
-                    aria-pressed={table.id === selectedId}
-                    className="cursor-move outline-none focus-visible:opacity-70"
-                    style={{ touchAction: "none" }}
-                    onPointerDown={(e) => handlePointerDown(e, table)}
-                    onPointerMove={(e) => handlePointerMove(e, table)}
-                    onPointerUp={() => (drag.current = null)}
-                    onPointerCancel={() => (drag.current = null)}
-                    onKeyDown={(e) => handleKeyDown(e, table)}
+                    {...itemProps(table.id, table)}
                   >
                     <TableShape
                       table={table}
@@ -336,6 +425,9 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
           <p className="text-sm text-muted-foreground">{t("hint")}</p>
         </div>
 
+        {music && selectedId === MUSIC_ID && (
+          <MusicPanel music={music} onChange={changeMusic} onDelete={removeMusic} />
+        )}
         {selected && (
           <TablePanel
             key={selected.id}
@@ -344,7 +436,7 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
             onDuplicate={() =>
               addTable({
                 ...selected,
-                ...findFreeSpot(tables, hall, settings),
+                ...freeTableSpot(),
                 id: `table-${generateId()}`,
                 label: nextLabel(),
               })
@@ -381,6 +473,132 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+// ── Music area ────────────────────────────────────────────────
+
+function MusicShape({
+  music,
+  label,
+  selected,
+  problem,
+}: {
+  music: FloorPlanRect
+  label: string
+  selected: boolean
+  problem: boolean
+}) {
+  const color = problem ? "var(--destructive)" : MUSIC_COLOR
+  const { x, y, width, height, rotation } = music
+  return (
+    <>
+      <rect
+        x={x - width / 2}
+        y={y - height / 2}
+        width={width}
+        height={height}
+        transform={`rotate(${rotation} ${x} ${y})`}
+        fill={color}
+        fillOpacity={selected ? 0.45 : 0.2}
+        stroke={color}
+        strokeWidth={selected ? 8 : 4}
+      />
+      <text
+        x={x}
+        y={y}
+        fontSize={36}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--foreground)"
+        pointerEvents="none"
+      >
+        {label}
+      </text>
+    </>
+  )
+}
+
+function MusicPanel({
+  music,
+  onChange,
+  onDelete,
+}: {
+  music: FloorPlanRect
+  onChange: (change: Partial<FloorPlanRect>) => void
+  onDelete: () => void
+}) {
+  const t = useTranslations("planEditor")
+  const ts = useTranslations("settings")
+
+  return (
+    <div className="w-full space-y-4 rounded-xl border bg-card p-4 lg:w-72">
+      <p className="font-semibold">{t("music")}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <SizeInput
+          id="music-length"
+          label={ts("length")}
+          value={music.width}
+          onChange={(width) => onChange({ width })}
+        />
+        <SizeInput
+          id="music-width"
+          label={ts("width")}
+          value={music.height}
+          onChange={(height) => onChange({ height })}
+        />
+      </div>
+      <div className="grid gap-2">
+        <Button
+          variant="outline"
+          className="h-11"
+          onClick={() => onChange({ rotation: (music.rotation + 45) % 360 })}
+        >
+          <RotateCwIcon />
+          {t("rotate")}
+        </Button>
+        <Button variant="destructive" className="h-11" onClick={onDelete}>
+          <Trash2Icon />
+          {t("delete")}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** Applies valid sizes while typing and falls back to the last valid one on blur. */
+function SizeInput({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  const [text, setText] = useState(String(value))
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={MUSIC_MIN}
+        max={MUSIC_MAX}
+        value={text}
+        className="h-11 tabular-nums"
+        onChange={(e) => {
+          setText(e.target.value)
+          const size = Math.round(Number(e.target.value))
+          if (size >= MUSIC_MIN && size <= MUSIC_MAX) onChange(size)
+        }}
+        onBlur={() => setText(String(value))}
+      />
     </div>
   )
 }
@@ -497,7 +715,7 @@ function RowsDialog({
 
   const fields = [
     { name: "rows", label: t("rowCount"), min: 1, max: 20, value: 4 },
-    { name: "tablesPerRow", label: t("tablesPerRow"), min: 1, max: 25, value: 8 },
+    { name: "tablesPerRow", label: t("tablesPerRow"), min: 1, max: 25, value: 4 },
     { name: "seatsPerSide", label: t("seatsPerSide"), min: 0, max: 20, value: chairsPerSide(settings) },
     // Chairs back to back plus an aisle
     { name: "gap", label: t("gap"), min: 0, max: 1000, value: 2 * settings.chair_length + 90 },

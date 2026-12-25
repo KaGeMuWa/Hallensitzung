@@ -380,7 +380,7 @@
     "basics": "Basic settings",
     "basicsDescription": "All sizes in centimetres. Seating plans always use the current sizes.",
     "hall": "Hall",
-    "tables": "Tables",
+    "tables": "Single tables",
     "chairs": "Chairs",
     "length": "Length (cm)",
     "width": "Width (cm)",
@@ -396,7 +396,14 @@
     "planSummary": "{tables, plural, one {# table} other {# tables}} · {chairs, plural, one {# seat} other {# seats}}",
     "deletePlan": "Delete seating plan?",
     "deletePlanDescription": "“{name}” will be permanently deleted. Events that already use the plan stay unchanged.",
-    "planDeleted": "Seating plan deleted"
+    "planDeleted": "Seating plan deleted",
+    "stairs": "Stage stairs",
+    "stairsHint": "Lead onto the stage in the middle of the hall.",
+    "depth": "Depth (cm)",
+    "steps": "Steps",
+    "tablesHint": "Size and count of the single tables. In seating plans, two of them always form one table:",
+    "end_to_end": "end to end (joined at the short sides)",
+    "side_by_side": "side by side (joined at the long sides)"
   },
   "planEditor": {
     "back": "Back to settings",
@@ -410,13 +417,13 @@
     "rows": "Create rows",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "hint": "Tap a table to select it, drag to move it.",
+    "hint": "Tap a table or the music area to select it, drag to move it.",
     "problems": "{count, plural, one {# table is} other {# tables are}} badly placed (marked red):",
     "outside": "outside the hall",
-    "stage": "in the stage area",
+    "stage": "in the area of the stage or stairs",
     "overlap": "overlaps another table",
     "crowded": "too many chairs on one side",
-    "blockedChairs": "chairs hit a wall, the stage or another table",
+    "blockedChairs": "chairs hit a wall, the stage, the stairs or another table",
     "tableName": "Table name",
     "seats": "Chairs per side",
     "less": "Less",
@@ -428,7 +435,7 @@
     "rowsTitle": "Create table rows",
     "rowsDescription": "Creates even rows in the middle of the hall. Existing tables in this plan are replaced.",
     "rowCount": "Number of rows",
-    "tablesPerRow": "Tables per row",
+    "tablesPerRow": "Tables per row (two single tables each)",
     "seatsPerSide": "Chairs per long side",
     "gap": "Distance between rows (cm)",
     "direction": "Direction of the rows",
@@ -438,6 +445,11 @@
     "discardTitle": "Discard changes?",
     "discardDescription": "The plan has unsaved changes.",
     "discard": "Discard",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "singleTables": "Single tables",
+    "addMusic": "Music area",
+    "music": "Music",
+    "inMusic": "in the music area",
+    "musicMisplaced": "The music area reaches out of the hall or across the stage edge or stairs."
   }
 }

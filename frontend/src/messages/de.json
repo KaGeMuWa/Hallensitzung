@@ -380,7 +380,7 @@
     "basics": "Grundeinstellungen",
     "basicsDescription": "Alle Maße in Zentimetern. Bestuhlungspläne verwenden immer die aktuellen Maße.",
     "hall": "Saal",
-    "tables": "Tische",
+    "tables": "Einzeltische",
     "chairs": "Stühle",
     "length": "Länge (cm)",
     "width": "Breite (cm)",
@@ -396,7 +396,14 @@
     "planSummary": "{tables, plural, one {# Tisch} other {# Tische}} · {chairs, plural, one {# Platz} other {# Plätze}}",
     "deletePlan": "Bestuhlungsplan löschen?",
     "deletePlanDescription": "„{name}“ wird unwiderruflich gelöscht. Veranstaltungen, die den Plan bereits übernommen haben, bleiben unverändert.",
-    "planDeleted": "Bestuhlungsplan gelöscht"
+    "planDeleted": "Bestuhlungsplan gelöscht",
+    "stairs": "Bühnentreppe",
+    "stairsHint": "Führt in der Mitte des Saals auf die Bühne.",
+    "depth": "Tiefe (cm)",
+    "steps": "Stufen",
+    "tablesHint": "Maße und Anzahl der einzelnen Tische. Im Bestuhlungsplan bilden immer zwei davon zusammen einen Tisch:",
+    "end_to_end": "hintereinander (an den kurzen Seiten verbunden)",
+    "side_by_side": "nebeneinander (an den langen Seiten verbunden)"
   },
   "planEditor": {
     "back": "Zurück zu den Einstellungen",
@@ -410,13 +417,13 @@
     "rows": "Reihen anlegen",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
-    "hint": "Tisch antippen zum Auswählen, ziehen zum Verschieben.",
+    "hint": "Tisch oder Musikbereich antippen zum Auswählen, ziehen zum Verschieben.",
     "problems": "{count, plural, one {# Tisch steht} other {# Tische stehen}} ungünstig (rot markiert):",
     "outside": "außerhalb des Saals",
-    "stage": "im Bereich der Bühne",
+    "stage": "im Bereich von Bühne oder Treppe",
     "overlap": "überschneidet einen anderen Tisch",
     "crowded": "zu viele Stühle an einer Seite",
-    "blockedChairs": "Stühle stoßen an Wand, Bühne oder Nachbartisch",
+    "blockedChairs": "Stühle stoßen an Wand, Bühne, Treppe oder Nachbartisch",
     "tableName": "Tischname",
     "seats": "Stühle je Seite",
     "less": "Weniger",
@@ -428,7 +435,7 @@
     "rowsTitle": "Tischreihen anlegen",
     "rowsDescription": "Erzeugt gleichmäßige Reihen in der Mitte des Saals. Vorhandene Tische in diesem Plan werden ersetzt.",
     "rowCount": "Anzahl Reihen",
-    "tablesPerRow": "Tische pro Reihe",
+    "tablesPerRow": "Tische pro Reihe (je zwei Einzeltische)",
     "seatsPerSide": "Stühle je Längsseite",
     "gap": "Abstand zwischen den Reihen (cm)",
     "direction": "Verlauf der Reihen",
@@ -438,6 +445,11 @@
     "discardTitle": "Änderungen verwerfen?",
     "discardDescription": "Der Plan enthält ungespeicherte Änderungen.",
     "discard": "Verwerfen",
-    "keepEditing": "Weiter bearbeiten"
+    "keepEditing": "Weiter bearbeiten",
+    "singleTables": "Einzeltische",
+    "addMusic": "Musikbereich",
+    "music": "Musik",
+    "inMusic": "im Bereich der Musik",
+    "musicMisplaced": "Der Musikbereich ragt aus dem Saal oder über Bühnenkante oder Treppe."
   }
 }
