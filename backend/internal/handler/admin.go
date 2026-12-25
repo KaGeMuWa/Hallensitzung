@@ -18,7 +18,7 @@ func (h *AdminHandler) ListUsers(c *fiber.Ctx) error {
 	users, err := h.q.ListUsers(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to list users",
+			"error": "Benutzer konnten nicht geladen werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -35,7 +35,7 @@ func (h *AdminHandler) UpdateRole(c *fiber.Ctx) error {
 
 	if userID == callerID {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "cannot change your own role",
+			"error": "Sie können Ihre eigene Rolle nicht ändern",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -43,14 +43,14 @@ func (h *AdminHandler) UpdateRole(c *fiber.Ctx) error {
 	var req updateRoleRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if req.Role != "admin" && req.Role != "moderator" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "role must be 'admin' or 'moderator'",
+			"error": "Rolle muss 'admin' oder 'moderator' sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -60,7 +60,7 @@ func (h *AdminHandler) UpdateRole(c *fiber.Ctx) error {
 		Role: req.Role,
 	}); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "user not found",
+			"error": "Benutzer nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -74,14 +74,14 @@ func (h *AdminHandler) DeleteUser(c *fiber.Ctx) error {
 
 	if userID == callerID {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "cannot delete yourself",
+			"error": "Sie können Ihren eigenen Account nicht löschen",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if err := h.q.DeleteUser(c.Context(), userID); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "user not found",
+			"error": "Benutzer nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}

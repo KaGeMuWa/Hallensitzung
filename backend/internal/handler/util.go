@@ -13,7 +13,7 @@ import (
 func parseUUID(s string) (pgtype.UUID, error) {
 	u, err := uuid.Parse(s)
 	if err != nil {
-		return pgtype.UUID{}, fmt.Errorf("invalid UUID: %w", err)
+		return pgtype.UUID{}, fmt.Errorf("ungültige UUID: %w", err)
 	}
 	return pgtype.UUID{Bytes: u, Valid: true}, nil
 }
@@ -30,7 +30,7 @@ func uuidToString(u pgtype.UUID) string {
 // All authenticated users work on all events, so there is no ownership check.
 func checkEventExists(c *fiber.Ctx, q *queries.Queries, eventID pgtype.UUID) error {
 	if _, err := q.GetEvent(c.Context(), eventID); err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "event not found")
+		return fiber.NewError(fiber.StatusNotFound, "Veranstaltung nicht gefunden")
 	}
 	return nil
 }

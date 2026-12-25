@@ -231,7 +231,7 @@ export default function HomePage() {
 
         <Card>
           <CardContent className="flex flex-col items-center gap-1 py-4 px-2 text-center">
-            <CheckCircle2Icon className="size-5 text-green-600 dark:text-green-400" />
+            <CheckCircle2Icon className="size-5 text-green-400" />
             <span className="text-2xl font-bold tabular-nums">
               {seatedCount}
             </span>
@@ -243,7 +243,7 @@ export default function HomePage() {
 
         <Card>
           <CardContent className="flex flex-col items-center gap-1 py-4 px-2 text-center">
-            <CircleAlertIcon className="size-5 text-amber-600 dark:text-amber-400" />
+            <CircleAlertIcon className="size-5 text-amber-400" />
             <span className="text-2xl font-bold tabular-nums">
               {notSeatedCount}
             </span>
