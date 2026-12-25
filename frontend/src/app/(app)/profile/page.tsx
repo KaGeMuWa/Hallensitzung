@@ -43,12 +43,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { authClient, useSession } from "@/lib/auth"
+import { useAuthErrorMessage } from "@/lib/auth-error"
 import { toast } from "sonner"
 
 // --- Change Name Card ---
 
 function ChangeNameCard() {
   const t = useTranslations("profile")
+  const tc = useTranslations("common")
+  const te = useTranslations("errors")
+  const authError = useAuthErrorMessage()
   const { data: session } = useSession()
   const [name, setName] = useState("")
   const [saving, setSaving] = useState(false)
@@ -63,12 +67,12 @@ function ChangeNameCard() {
     try {
       const { error } = await authClient.updateUser({ name })
       if (error) {
-        toast.error(error.message ?? "Failed to update name")
+        toast.error(authError(error, te("nameUpdateFailed")))
         return
       }
       toast.success(t("nameUpdated"))
     } catch {
-      toast.error("Failed to update name")
+      toast.error(te("nameUpdateFailed"))
     } finally {
       setSaving(false)
     }
@@ -95,7 +99,7 @@ function ChangeNameCard() {
           </div>
           <Button type="submit" disabled={saving || name === session?.user?.name}>
             {saving && <Loader2Icon className="animate-spin" />}
-            {t("nameUpdated").split(" ")[0]}
+            {tc("save")}
           </Button>
         </form>
       </CardContent>
@@ -107,6 +111,8 @@ function ChangeNameCard() {
 
 function ChangePasswordCard() {
   const t = useTranslations("profile")
+  const te = useTranslations("errors")
+  const authError = useAuthErrorMessage()
   const tc = useTranslations("common")
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -131,7 +137,7 @@ function ChangePasswordCard() {
         revokeOtherSessions: true,
       })
       if (apiError) {
-        setError(apiError.message ?? "Failed to change password")
+        setError(authError(apiError, te("passwordChangeFailed")))
         return
       }
       toast.success(t("passwordChanged"))
@@ -139,7 +145,7 @@ function ChangePasswordCard() {
       setNewPassword("")
       setConfirmPassword("")
     } catch {
-      setError("Failed to change password")
+      setError(te("passwordChangeFailed"))
     } finally {
       setSaving(false)
     }
@@ -210,6 +216,8 @@ function ChangePasswordCard() {
 
 function TwoFactorCard() {
   const t = useTranslations("profile")
+  const te = useTranslations("errors")
+  const authError = useAuthErrorMessage()
   const tc = useTranslations("common")
   const { data: session, refetch } = useSession()
   const twoFactorEnabled = (session?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled ?? false
@@ -255,14 +263,14 @@ function TwoFactorCard() {
         password: enablePassword,
       })
       if (error) {
-        setEnableError(error.message ?? "Error")
+        setEnableError(authError(error, te("actionFailed")))
         return
       }
       setTotpURI(data.totpURI)
       setBackupCodes(data.backupCodes)
       setEnableStep("qr")
     } catch {
-      setEnableError("Error")
+      setEnableError(te("actionFailed"))
     } finally {
       setEnabling(false)
     }
@@ -277,13 +285,13 @@ function TwoFactorCard() {
         code: totpCode,
       })
       if (error) {
-        setEnableError(error.message ?? "Error")
+        setEnableError(authError(error, te("actionFailed")))
         return
       }
       setEnableStep("backup")
       await refetch()
     } catch {
-      setEnableError("Error")
+      setEnableError(te("actionFailed"))
     } finally {
       setEnabling(false)
     }
@@ -297,7 +305,7 @@ function TwoFactorCard() {
         password: disablePassword,
       })
       if (error) {
-        toast.error(error.message ?? "Error")
+        toast.error(authError(error, te("actionFailed")))
         return
       }
       setDisableOpen(false)
@@ -305,7 +313,7 @@ function TwoFactorCard() {
       await refetch()
       toast.success(t("twoFactorDisabled"))
     } catch {
-      toast.error("Error")
+      toast.error(te("actionFailed"))
     } finally {
       setDisabling(false)
     }
@@ -319,7 +327,7 @@ function TwoFactorCard() {
         password: regenPassword,
       })
       if (error) {
-        toast.error(error.message ?? "Error")
+        toast.error(authError(error, te("actionFailed")))
         return
       }
       setRegenCodes(data.backupCodes)
@@ -327,7 +335,7 @@ function TwoFactorCard() {
       setRegenPassword("")
       setRegenOpen(true)
     } catch {
-      toast.error("Error")
+      toast.error(te("actionFailed"))
     } finally {
       setRegenerating(false)
     }
@@ -617,6 +625,8 @@ function parseBrowser(ua?: string | null): string {
 
 function ActiveSessionsCard() {
   const t = useTranslations("profile")
+  const te = useTranslations("errors")
+  const authError = useAuthErrorMessage()
   const { data: currentSession } = useSession()
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
@@ -639,13 +649,13 @@ function ActiveSessionsCard() {
     try {
       const { error } = await authClient.revokeSession({ token })
       if (error) {
-        toast.error(error.message ?? "Error")
+        toast.error(authError(error, te("actionFailed")))
         return
       }
       setSessions((prev) => prev.filter((s) => s.token !== token))
       toast.success(t("sessionRevoked"))
     } catch {
-      toast.error("Error")
+      toast.error(te("actionFailed"))
     } finally {
       setRevoking(null)
     }
@@ -656,13 +666,13 @@ function ActiveSessionsCard() {
     try {
       const { error } = await authClient.revokeSessions()
       if (error) {
-        toast.error(error.message ?? "Error")
+        toast.error(authError(error, te("actionFailed")))
         return
       }
       setSessions((prev) => prev.filter((s) => s.token === currentToken))
       toast.success(t("allSessionsRevoked"))
     } catch {
-      toast.error("Error")
+      toast.error(te("actionFailed"))
     } finally {
       setRevokingAll(false)
     }
