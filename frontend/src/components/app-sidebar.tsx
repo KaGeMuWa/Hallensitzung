@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   ChevronsUpDownIcon,
   UserIcon,
+  UsersIcon,
 } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { useSession, signOut } from "@/lib/auth"
@@ -41,9 +42,15 @@ const navItems = [
     icon: CalendarDaysIcon,
   },
   {
+    titleKey: "settings" as const,
+    href: "/settings",
+    icon: SettingsIcon,
+    requiredRole: "admin",
+  },
+  {
     titleKey: "admin" as const,
     href: "/admin",
-    icon: SettingsIcon,
+    icon: UsersIcon,
     requiredRole: "admin",
   },
 ]

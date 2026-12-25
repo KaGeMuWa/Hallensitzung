@@ -1,0 +1,83 @@
+package handler
+
+import (
+	"github.com/gofiber/fiber/v2"
+	"github.com/jgotz/platzhalter/backend/internal/db/queries"
+)
+
+type SettingsHandler struct {
+	q *queries.Queries
+}
+
+func NewSettingsHandler(q *queries.Queries) *SettingsHandler {
+	return &SettingsHandler{q: q}
+}
+
+// updateSettingsRequest holds lengths in centimetres. A nil count means that
+// the stock is not recorded.
+type updateSettingsRequest struct {
+	HallLength  int32  `json:"hall_length"`
+	HallWidth   int32  `json:"hall_width"`
+	TableLength int32  `json:"table_length"`
+	TableWidth  int32  `json:"table_width"`
+	TableCount  *int32 `json:"table_count"`
+	ChairLength int32  `json:"chair_length"`
+	ChairWidth  int32  `json:"chair_width"`
+	ChairCount  *int32 `json:"chair_count"`
+}
+
+func (r updateSettingsRequest) valid() bool {
+	between := func(v, min, max int32) bool { return v >= min && v <= max }
+	count := func(v *int32) bool { return v == nil || between(*v, 0, 10000) }
+
+	return between(r.HallLength, 500, 10000) && between(r.HallWidth, 500, 10000) &&
+		between(r.TableLength, 20, 500) && between(r.TableWidth, 20, 500) &&
+		between(r.ChairLength, 20, 150) && between(r.ChairWidth, 20, 150) &&
+		count(r.TableCount) && count(r.ChairCount)
+}
+
+func (h *SettingsHandler) Get(c *fiber.Ctx) error {
+	settings, err := h.q.GetSettings(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "failed to load settings",
+			"code":  "INTERNAL_ERROR",
+		})
+	}
+	return c.JSON(settings)
+}
+
+func (h *SettingsHandler) Update(c *fiber.Ctx) error {
+	var req updateSettingsRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "invalid request body",
+			"code":  "BAD_REQUEST",
+		})
+	}
+
+	if !req.valid() {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "a value is out of range",
+			"code":  "VALIDATION_ERROR",
+		})
+	}
+
+	settings, err := h.q.UpdateSettings(c.Context(), queries.UpdateSettingsParams{
+		HallLength:  req.HallLength,
+		HallWidth:   req.HallWidth,
+		TableLength: req.TableLength,
+		TableWidth:  req.TableWidth,
+		TableCount:  req.TableCount,
+		ChairLength: req.ChairLength,
+		ChairWidth:  req.ChairWidth,
+		ChairCount:  req.ChairCount,
+	})
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "failed to update settings",
+			"code":  "INTERNAL_ERROR",
+		})
+	}
+	return c.JSON(settings)
+}

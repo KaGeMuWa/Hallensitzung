@@ -1,0 +1,61 @@
+import type { FloorPlanTable, Settings } from "@/lib/types"
+import { computeSeatsForTable } from "@/lib/floorplan"
+import { CHAIR_GAP } from "@/lib/floorplan/plan"
+
+interface TableShapeProps {
+  table: FloorPlanTable
+  settings: Settings
+  selected?: boolean
+  problem?: boolean
+}
+
+/** A table with its chairs, drawn to scale in centimetres. */
+export function TableShape({ table, settings, selected, problem }: TableShapeProps) {
+  const { chair_length: chairLength, chair_width: chairWidth } = settings
+  const color = problem ? "var(--destructive)" : "var(--primary)"
+  const { x, y, width, height, rotation } = table
+
+  return (
+    <>
+      {computeSeatsForTable(table, chairLength / 2 + CHAIR_GAP).map((seat) => {
+        const turned = seat.edge === "left" || seat.edge === "right" ? 90 : 0
+        return (
+          <rect
+            key={seat.id}
+            x={seat.x - chairWidth / 2 + 2}
+            y={seat.y - chairLength / 2}
+            width={chairWidth - 4}
+            height={chairLength}
+            rx={8}
+            transform={`rotate(${rotation + turned} ${seat.x} ${seat.y})`}
+            fill="var(--background)"
+            stroke={color}
+            strokeWidth={2}
+          />
+        )
+      })}
+      <rect
+        x={x - width / 2}
+        y={y - height / 2}
+        width={width}
+        height={height}
+        transform={`rotate(${rotation} ${x} ${y})`}
+        fill={selected ? color : "var(--secondary)"}
+        stroke={color}
+        strokeWidth={selected ? 8 : 4}
+      />
+      <text
+        x={x}
+        y={y}
+        fontSize={28}
+        textAnchor="middle"
+        dominantBaseline="central"
+        transform={`rotate(${rotation % 180 === 90 ? -90 : 0} ${x} ${y})`}
+        fill={selected ? "var(--primary-foreground)" : "var(--foreground)"}
+        pointerEvents="none"
+      >
+        {table.label}
+      </text>
+    </>
+  )
+}

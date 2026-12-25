@@ -23,6 +23,29 @@ export interface FloorPlanLayout {
   height: number
 }
 
+/** Basic settings. Lengths are in centimetres; a null count is not recorded. */
+export interface Settings {
+  hall_length: number
+  hall_width: number
+  table_length: number
+  table_width: number
+  table_count: number | null
+  chair_length: number
+  chair_width: number
+  chair_count: number | null
+  updated_at: string
+}
+
+/** Reusable table arrangement that events copy into their floor plan. */
+export interface SeatingPlan {
+  id: string
+  name: string
+  layout: { tables: FloorPlanTable[] }
+  version: number
+  created_at: string
+  updated_at: string
+}
+
 // ── Edge-based table model ──────────────────────────────────
 
 export type EdgeId = "top" | "right" | "bottom" | "left"

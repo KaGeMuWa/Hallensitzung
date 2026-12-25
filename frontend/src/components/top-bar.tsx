@@ -7,6 +7,7 @@ import {
   UserIcon,
   LogOutIcon,
   SettingsIcon,
+  UsersIcon,
 } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { useSession, signOut } from "@/lib/auth"
@@ -62,10 +63,16 @@ export function TopBar() {
             <span>{t("profile")}</span>
           </DropdownMenuItem>
           {role === "admin" && (
-            <DropdownMenuItem onClick={() => router.push("/admin")}>
-              <SettingsIcon />
-              <span>{t("admin")}</span>
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem onClick={() => router.push("/settings")}>
+                <SettingsIcon />
+                <span>{t("settings")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/admin")}>
+                <UsersIcon />
+                <span>{t("admin")}</span>
+              </DropdownMenuItem>
+            </>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleSignOut}>

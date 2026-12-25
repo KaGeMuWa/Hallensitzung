@@ -2,42 +2,43 @@
 
 import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
-import { HALL, type HallOpening } from "@/lib/floorplan/hall"
+import type { Hall, HallOpening } from "@/lib/floorplan/hall"
 
 const MARGIN = 70
 const EXIT_COLOR = "#15803d"
 
 interface HallPlanProps {
+  hall: Hall
   className?: string
   /** SVG content drawn on top of the hall, in centimetres. */
   children?: ReactNode
 }
 
 /** Top-down view of the empty hall. One SVG unit equals one centimetre. */
-export function HallPlan({ className, children }: HallPlanProps) {
+export function HallPlan({ hall, className, children }: HallPlanProps) {
   const t = useTranslations("floorplan.hall")
-  const right = Math.max(...HALL.stage.map((p) => p.x))
-  const stageLeft = Math.min(...HALL.stage.map((p) => p.x))
-  const stairs = HALL.stageStairs
+  const right = Math.max(...hall.stage.map((p) => p.x))
+  const stageLeft = Math.min(...hall.stage.map((p) => p.x))
+  const stairs = hall.stageStairs
 
   return (
     <svg
-      viewBox={`${-MARGIN} ${-MARGIN} ${right + 2 * MARGIN} ${HALL.height + 2 * MARGIN}`}
+      viewBox={`${-MARGIN} ${-MARGIN} ${right + 2 * MARGIN} ${hall.height + 2 * MARGIN}`}
       className={className}
-      role="img"
+      role="group"
       aria-label={t("title")}
     >
-      <rect width={HALL.width} height={HALL.height} fill="var(--card)" />
+      <rect width={hall.width} height={hall.height} fill="var(--card)" />
 
       <polygon
-        points={HALL.stage.map((p) => `${p.x},${p.y}`).join(" ")}
+        points={hall.stage.map((p) => `${p.x},${p.y}`).join(" ")}
         fill="var(--accent)"
         stroke="var(--muted-foreground)"
         strokeWidth={4}
       />
       <text
         x={(stageLeft + right) / 2}
-        y={HALL.height / 2}
+        y={hall.height / 2}
         fontSize={64}
         textAnchor="middle"
         dominantBaseline="central"
@@ -54,12 +55,12 @@ export function HallPlan({ className, children }: HallPlanProps) {
         })}
       </g>
 
-      {HALL.openings.map((o) => (
-        <Opening key={o.id} opening={o} exitLabel={t("exit")} />
+      {hall.openings.map((o) => (
+        <Opening key={o.id} opening={o} hall={hall} exitLabel={t("exit")} />
       ))}
 
       <g fill="var(--foreground)">
-        {[...HALL.walls, ...HALL.columns].map((r) => (
+        {[...hall.walls, ...hall.columns].map((r) => (
           <rect key={`${r.x}:${r.y}`} x={r.x} y={r.y} width={r.width} height={r.height} />
         ))}
       </g>
@@ -69,7 +70,15 @@ export function HallPlan({ className, children }: HallPlanProps) {
   )
 }
 
-function Opening({ opening, exitLabel }: { opening: HallOpening; exitLabel: string }) {
+function Opening({
+  opening,
+  hall,
+  exitLabel,
+}: {
+  opening: HallOpening
+  hall: Hall
+  exitLabel: string
+}) {
   const { kind, side, from, to } = opening
   const mid = (from + to) / 2
 
@@ -81,7 +90,7 @@ function Opening({ opening, exitLabel }: { opening: HallOpening; exitLabel: stri
 
   // Distance from the wall towards the inside of the hall
   const inward = side === "top" ? 1 : -1
-  const wall = side === "top" ? 0 : HALL.height
+  const wall = side === "top" ? 0 : hall.height
   const lineY = wall - inward * 15
 
   if (kind !== "exit") {
@@ -101,7 +110,7 @@ function Opening({ opening, exitLabel }: { opening: HallOpening; exitLabel: stri
   const tip = wall + inward * 12
   const base = wall + inward * 48
   // Keep the label clear of the side walls
-  const labelX = Math.min(Math.max(mid, 110), HALL.width - 110)
+  const labelX = Math.min(Math.max(mid, 110), hall.width - 110)
   return (
     <g fill={EXIT_COLOR}>
       <rect x={from} y={lineY - 8} width={to - from} height={16} />

@@ -187,6 +187,24 @@ func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Per
 	return i, err
 }
 
+const createSeatingPlan = `-- name: CreateSeatingPlan :one
+INSERT INTO seating_plans (name) VALUES ($1) RETURNING id, name, layout, version, created_at, updated_at
+`
+
+func (q *Queries) CreateSeatingPlan(ctx context.Context, name string) (SeatingPlan, error) {
+	row := q.db.QueryRow(ctx, createSeatingPlan, name)
+	var i SeatingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Layout,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteEvent = `-- name: DeleteEvent :exec
 DELETE FROM events WHERE id = $1
 `
@@ -203,6 +221,18 @@ DELETE FROM persons WHERE id = $1
 func (q *Queries) DeletePerson(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, deletePerson, id)
 	return err
+}
+
+const deleteSeatingPlan = `-- name: DeleteSeatingPlan :execrows
+DELETE FROM seating_plans WHERE id = $1
+`
+
+func (q *Queries) DeleteSeatingPlan(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSeatingPlan, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteUser = `-- name: DeleteUser :exec
@@ -320,6 +350,50 @@ func (q *Queries) GetPersonBySeat(ctx context.Context, arg GetPersonBySeatParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+	)
+	return i, err
+}
+
+const getSeatingPlan = `-- name: GetSeatingPlan :one
+SELECT id, name, layout, version, created_at, updated_at FROM seating_plans WHERE id = $1
+`
+
+func (q *Queries) GetSeatingPlan(ctx context.Context, id pgtype.UUID) (SeatingPlan, error) {
+	row := q.db.QueryRow(ctx, getSeatingPlan, id)
+	var i SeatingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Layout,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getSettings = `-- name: GetSettings :one
+
+SELECT id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at FROM settings
+`
+
+// ============================================================
+// Settings queries
+// ============================================================
+func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
+	row := q.db.QueryRow(ctx, getSettings)
+	var i Setting
+	err := row.Scan(
+		&i.ID,
+		&i.HallLength,
+		&i.HallWidth,
+		&i.TableLength,
+		&i.TableWidth,
+		&i.TableCount,
+		&i.ChairLength,
+		&i.ChairWidth,
+		&i.ChairCount,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -537,6 +611,41 @@ func (q *Queries) ListPersonsByTable(ctx context.Context, arg ListPersonsByTable
 	return items, nil
 }
 
+const listSeatingPlans = `-- name: ListSeatingPlans :many
+
+SELECT id, name, layout, version, created_at, updated_at FROM seating_plans ORDER BY name, created_at
+`
+
+// ============================================================
+// Seating plan queries
+// ============================================================
+func (q *Queries) ListSeatingPlans(ctx context.Context) ([]SeatingPlan, error) {
+	rows, err := q.db.Query(ctx, listSeatingPlans)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SeatingPlan{}
+	for rows.Next() {
+		var i SeatingPlan
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Layout,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, name, email, "emailVerified", image, role, "createdAt", "updatedAt"
 FROM "user"
@@ -722,6 +831,86 @@ func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Per
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+	)
+	return i, err
+}
+
+const updateSeatingPlan = `-- name: UpdateSeatingPlan :one
+UPDATE seating_plans
+SET name = $2, layout = $3, version = version + 1, updated_at = NOW()
+WHERE id = $1 AND version = $4
+RETURNING id, name, layout, version, created_at, updated_at
+`
+
+type UpdateSeatingPlanParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Name    string      `json:"name"`
+	Layout  []byte      `json:"layout"`
+	Version int32       `json:"version"`
+}
+
+func (q *Queries) UpdateSeatingPlan(ctx context.Context, arg UpdateSeatingPlanParams) (SeatingPlan, error) {
+	row := q.db.QueryRow(ctx, updateSeatingPlan,
+		arg.ID,
+		arg.Name,
+		arg.Layout,
+		arg.Version,
+	)
+	var i SeatingPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Layout,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateSettings = `-- name: UpdateSettings :one
+UPDATE settings
+SET hall_length = $1, hall_width = $2,
+    table_length = $3, table_width = $4, table_count = $5,
+    chair_length = $6, chair_width = $7, chair_count = $8,
+    updated_at = NOW()
+RETURNING id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at
+`
+
+type UpdateSettingsParams struct {
+	HallLength  int32  `json:"hall_length"`
+	HallWidth   int32  `json:"hall_width"`
+	TableLength int32  `json:"table_length"`
+	TableWidth  int32  `json:"table_width"`
+	TableCount  *int32 `json:"table_count"`
+	ChairLength int32  `json:"chair_length"`
+	ChairWidth  int32  `json:"chair_width"`
+	ChairCount  *int32 `json:"chair_count"`
+}
+
+func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (Setting, error) {
+	row := q.db.QueryRow(ctx, updateSettings,
+		arg.HallLength,
+		arg.HallWidth,
+		arg.TableLength,
+		arg.TableWidth,
+		arg.TableCount,
+		arg.ChairLength,
+		arg.ChairWidth,
+		arg.ChairCount,
+	)
+	var i Setting
+	err := row.Scan(
+		&i.ID,
+		&i.HallLength,
+		&i.HallWidth,
+		&i.TableLength,
+		&i.TableWidth,
+		&i.TableCount,
+		&i.ChairLength,
+		&i.ChairWidth,
+		&i.ChairCount,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

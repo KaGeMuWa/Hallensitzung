@@ -4,6 +4,7 @@
  * All values are centimetres. The origin is the inner corner between the
  * window front (y = 0) and the kitchen wall (x = 0); the stage is at the far
  * right. Positions were measured in the scan and are accurate to about 5-10 cm.
+ * buildHall() fits this plan to the hall size entered in the settings.
  */
 
 export interface Point {
@@ -44,7 +45,7 @@ const WIDTH = 2412
 const HEIGHT = 1523
 const STAGE_BACK = 3127
 
-export const HALL: Hall = {
+const PLAN: Hall = {
   width: WIDTH,
   height: HEIGHT,
   walls: [
@@ -114,4 +115,46 @@ export const HALL: Hall = {
     { x: 2298, y: 1287 },
   ],
   stageStairs: { x: 2332, y: 133, width: 80, height: 113, steps: 5 },
+}
+
+/**
+ * Fit the plan to the measured size of the hall. Doors and columns move
+ * proportionally along their wall; wall thickness and stage depth are kept.
+ */
+export function buildHall(length: number, width: number): Hall {
+  const fit = (v: number, planSize: number, size: number) => {
+    if (v <= 0) return v
+    if (v >= planSize) return v + size - planSize
+    return Math.round((v * size) / planSize)
+  }
+  const fitX = (x: number) => fit(x, WIDTH, length)
+  const fitY = (y: number) => fit(y, HEIGHT, width)
+  // The stage and its apron move with the far wall
+  const shiftX = (x: number) => x + length - WIDTH
+
+  const fitRect = (r: Rect): Rect => {
+    const x = fitX(r.x)
+    const y = fitY(r.y)
+    return { x, y, width: fitX(r.x + r.width) - x, height: fitY(r.y + r.height) - y }
+  }
+
+  const stairs = PLAN.stageStairs
+  const stairsTop = fitY(stairs.y)
+  return {
+    width: length,
+    height: width,
+    walls: PLAN.walls.map(fitRect),
+    columns: PLAN.columns.map(fitRect),
+    openings: PLAN.openings.map((o) => {
+      const along = o.side === "left" ? fitY : fitX
+      return { ...o, from: along(o.from), to: along(o.to) }
+    }),
+    stage: PLAN.stage.map((p) => ({ x: shiftX(p.x), y: fitY(p.y) })),
+    stageStairs: {
+      ...stairs,
+      x: shiftX(stairs.x),
+      y: stairsTop,
+      height: fitY(stairs.y + stairs.height) - stairsTop,
+    },
+  }
 }
