@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Platzhalter",
+    "appName": "Hallensitzung KaGeMuWa",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -15,7 +15,8 @@
     "confirm": "Confirm",
     "noResults": "No results.",
     "seats": "Seats",
-    "name": "Name"
+    "name": "Name",
+    "retry": "Retry"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -34,11 +35,6 @@
     "title": "Sitzplan Hallensitzung"
   },
   "floorplan": {
-    "hall": {
-      "title": "Hall floor plan",
-      "stage": "Stage",
-      "exit": "Emergency exit"
-    },
     "toolbar": {
       "undo": "Undo",
       "redo": "Redo",
@@ -136,6 +132,11 @@
       "planConfirmDescription": "The tables of this event will be replaced by “{name}”. Guests whose seat does not exist in the new plan have to be placed again.",
       "planApply": "Use plan",
       "planApplied": "“{name}” applied"
+    },
+    "hall": {
+      "title": "Hall floor plan",
+      "stage": "Stage",
+      "exit": "Emergency exit"
     }
   },
   "events": {
@@ -292,7 +293,8 @@
     "eventNotFound": "Event not found",
     "eventLoadFailed": "Failed to load event",
     "nameUpdateFailed": "Failed to update name",
-    "passwordChangeFailed": "Failed to change password"
+    "passwordChangeFailed": "Failed to change password",
+    "actionFailed": "The action failed. Please try again."
   },
   "success": {
     "guestPlaced": "Guest placed",
@@ -346,6 +348,31 @@
     "noPermission": "You do not have permission to view this page.",
     "connectionFailed": "Failed to connect to the server.",
     "updateFailed": "Failed to update"
+  },
+  "authErrors": {
+    "INVALID_EMAIL_OR_PASSWORD": "Incorrect email or password.",
+    "INVALID_PASSWORD": "Incorrect password.",
+    "INVALID_EMAIL": "Invalid email address.",
+    "EMAIL_NOT_VERIFIED": "Your email address is not verified yet. We sent you a new verification link.",
+    "PASSWORD_TOO_SHORT": "The password must be at least 8 characters long.",
+    "PASSWORD_TOO_LONG": "The password must be at most 128 characters long.",
+    "USER_ALREADY_EXISTS": "A user with this email address already exists.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email address already exists.",
+    "USER_NOT_FOUND": "User not found.",
+    "CREDENTIAL_ACCOUNT_NOT_FOUND": "This account has no password yet.",
+    "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
+    "SESSION_NOT_FRESH": "Please sign in again to continue.",
+    "UNAUTHORIZED": "Please sign in again.",
+    "BANNED_USER": "Your account is banned.",
+    "YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE": "You are not allowed to change roles.",
+    "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to invite users.",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_USERS": "You are not allowed to delete users.",
+    "YOU_CANNOT_REMOVE_YOURSELF": "You cannot delete your own account.",
+    "INVALID_CODE": "Invalid code. Please try again.",
+    "INVALID_BACKUP_CODE": "Invalid backup code.",
+    "INVALID_TWO_FACTOR_COOKIE": "The sign-in has expired. Please sign in again.",
+    "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE": "Too many attempts. Please sign in again.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a moment and try again."
   },
   "settings": {
     "title": "Settings",

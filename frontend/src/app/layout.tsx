@@ -26,8 +26,8 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Platzhalter",
-    template: "%s | Platzhalter",
+    default: "Hallensitzung KaGeMuWa",
+    template: "%s | Hallensitzung KaGeMuWa",
   },
   description: "Sitzplan-Verwaltung für Veranstaltungen",
   manifest: "/manifest.json",
@@ -43,12 +43,13 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Platzhalter",
+    title: "Hallensitzung KaGeMuWa",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf9f5",
+  themeColor: "#0a0a0a",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -72,7 +73,7 @@ export default async function RootLayout({
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>
-        <Toaster position="top-center" />
+        <Toaster position="top-center" theme="dark" />
       </body>
     </html>
   );

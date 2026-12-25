@@ -15,10 +15,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth"
+import { useAuthErrorMessage } from "@/lib/auth-error"
 import { CheckCircleIcon, Loader2Icon, XCircleIcon } from "lucide-react"
 
 export default function SetPasswordPage() {
   const t = useTranslations("setPassword")
+  const authError = useAuthErrorMessage()
   const token = useSearchParams().get("token")
   const [status, setStatus] = useState<"form" | "success" | "invalid">(
     token ? "form" : "invalid"
@@ -47,7 +49,7 @@ export default function SetPasswordPage() {
       } else if (error.code === "INVALID_TOKEN") {
         setStatus("invalid")
       } else {
-        setError(error.message ?? t("error"))
+        setError(authError(error, t("error")))
       }
     } catch {
       setError(t("error"))
@@ -62,7 +64,7 @@ export default function SetPasswordPage() {
       <Card className="w-full">
         <CardHeader className="items-center text-center">
           {success ? (
-            <CheckCircleIcon className="mb-2 size-10 text-green-600" />
+            <CheckCircleIcon className="mb-2 size-10 text-green-400" />
           ) : (
             <XCircleIcon className="mb-2 size-10 text-destructive" />
           )}

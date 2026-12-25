@@ -1,8 +1,8 @@
-# Platzhalter — Design Document
+# Hallensitzung KaGeMuWa — Design Document
 
 ## Overview
 
-Platzhalter is a seating plan management platform for event organizers. It enables 2–3 admins/moderators to collaboratively design floor plans, assign guests to seats, manage groups, and export seating lists as PDF. There is no public-facing or guest-access role — the platform is exclusively for internal planning.
+Hallensitzung KaGeMuWa is a seating plan management platform for event organizers. It enables 2–3 admins/moderators to collaboratively design floor plans, assign guests to seats, manage groups, and export seating lists as PDF. There is no public-facing or guest-access role — the platform is exclusively for internal planning.
 
 ## Architecture
 
@@ -165,10 +165,12 @@ User Action → Next.js UI → fetch('/api/...') → Next.js Rewrite Proxy
 
 | Token       | Value     | Usage                                    |
 |-------------|-----------|------------------------------------------|
-| Gold        | `#c8a96e` | Accent color, highlighted seat, CTAs     |
-| Creme       | `#e8e4dc` | Light text, table outlines               |
-| Nacht       | `#0d0d0f` | Dark background                          |
-| Dunkel      | `#1c1812` | Alternative dark background (sand theme) |
+| Primary     | `#CC0000` | Accent color, tables, occupied seats     |
+| Background  | `#0a0a0a` | Page background                          |
+| Card        | `#141414` | Cards, header, dialogs                   |
+| Foreground  | `#f5f5f5` | Text                                     |
+
+All tokens are defined in `frontend/src/app/globals.css`. The app only has this dark design.
 
 **Fonts**:
 - Wordmark: DM Serif Display (serif)

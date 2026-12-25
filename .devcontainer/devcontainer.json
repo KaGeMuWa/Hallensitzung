@@ -1,5 +1,5 @@
 {
-  "name": "Platzhalter Dev",
+  "name": "Hallensitzung KaGeMuWa Dev",
   "dockerComposeFile": "docker-compose.yml",
   "service": "devcontainer",
   "workspaceFolder": "/workspace",
@@ -43,7 +43,7 @@
         },
         "sqltools.connections": [
           {
-            "name": "Platzhalter (devcontainer)",
+            "name": "Hallensitzung KaGeMuWa (devcontainer)",
             "driver": "PostgreSQL",
             "host": "postgres",
             "port": 5432,

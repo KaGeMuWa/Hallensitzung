@@ -12,7 +12,8 @@ interface TableShapeProps {
 /** A table with its chairs, drawn to scale in centimetres. */
 export function TableShape({ table, settings, selected, problem }: TableShapeProps) {
   const { chair_length: chairLength, chair_width: chairWidth } = settings
-  const color = problem ? "var(--destructive)" : "var(--primary)"
+  // Not the primary color: it is red as well and would look like a problem
+  const color = problem ? "var(--destructive)" : selected ? "var(--foreground)" : "var(--muted-foreground)"
   const { x, y, width, height, rotation } = table
 
   return (
@@ -51,7 +52,7 @@ export function TableShape({ table, settings, selected, problem }: TableShapePro
         textAnchor="middle"
         dominantBaseline="central"
         transform={`rotate(${rotation % 180 === 90 ? -90 : 0} ${x} ${y})`}
-        fill={selected ? "var(--primary-foreground)" : "var(--foreground)"}
+        fill={selected ? "var(--background)" : "var(--foreground)"}
         pointerEvents="none"
       >
         {table.label}

@@ -74,6 +74,9 @@ export async function apiFetch<T>(
         ...headers,
         ...options?.headers,
       },
+    }).catch(() => {
+      // The browser's own message is English
+      throw new Error("Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Internetverbindung.");
     });
   };
 
@@ -90,7 +93,7 @@ export async function apiFetch<T>(
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const error = new Error(
-      body?.error || `API error: ${res.status} ${res.statusText}`
+      body?.error || `Serverfehler (${res.status})`
     );
     (error as any).status = res.status;
     (error as any).code = body?.code;

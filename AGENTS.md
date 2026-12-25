@@ -1,11 +1,11 @@
-# Platzhalter — Agent Instructions
+# Hallensitzung KaGeMuWa — Agent Instructions
 
 > Instructions for AI coding agents (Claude, Copilot, Cursor, etc.) working on this codebase.
 > Read this file before making any changes.
 
 ## Project Context
 
-**Platzhalter** is a seating plan management platform for event organizers. It lets a small team (2–3 admins/moderators) design floor plans, assign guests to seats, organize groups, and export seating lists as PDF. There is no public/guest access.
+**Hallensitzung KaGeMuWa** is a seating plan management platform for event organizers. It lets a small team (2–3 admins/moderators) design floor plans, assign guests to seats, organize groups, and export seating lists as PDF. There is no public/guest access.
 
 See `DESIGN.md` for full architecture, tech stack, and branding details.
 

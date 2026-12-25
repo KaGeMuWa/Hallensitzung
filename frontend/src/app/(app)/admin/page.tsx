@@ -56,6 +56,7 @@ import {
 import { useTranslations } from "next-intl"
 import { useLocale } from "next-intl"
 import { authClient, useSession } from "@/lib/auth"
+import { useAuthErrorMessage } from "@/lib/auth-error"
 import { toast } from "sonner"
 
 interface AdminUser {
@@ -70,6 +71,8 @@ export default function AdminPage() {
   const { data: session } = useSession()
   const t = useTranslations("admin")
   const tc = useTranslations("common")
+  const te = useTranslations("errors")
+  const authError = useAuthErrorMessage()
   const locale = useLocale()
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
@@ -110,15 +113,15 @@ export default function AdminPage() {
         toast.error(
           error.code === "INVITE_EMAIL_FAILED"
             ? t("inviteEmailFailed")
-            : error.message ?? t("updateFailed")
+            : authError(error, t("updateFailed"))
         )
         return
       }
       setUsers((prev) => [...prev, data.user as AdminUser])
       setInviteOpen(false)
       toast.success(t("userInvited"))
-    } catch (err: any) {
-      toast.error(err.message ?? t("updateFailed"))
+    } catch {
+      toast.error(t("updateFailed"))
     } finally {
       setInviting(false)
     }
@@ -130,15 +133,15 @@ export default function AdminPage() {
         userId, role: newRole as "admin",
       })
       if (error) {
-        toast.error(error.message ?? t("updateFailed"))
+        toast.error(authError(error, t("updateFailed")))
         return
       }
       setUsers((prev) =>
         prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
       )
       toast.success(t("roleUpdated"))
-    } catch (err: any) {
-      toast.error(err.message ?? t("updateFailed"))
+    } catch {
+      toast.error(t("updateFailed"))
     }
   }
 
@@ -148,13 +151,13 @@ export default function AdminPage() {
         userId,
       })
       if (error) {
-        toast.error(error.message ?? tc("delete"))
+        toast.error(authError(error, te("deleteFailed")))
         return
       }
       setUsers((prev) => prev.filter((u) => u.id !== userId))
       toast.success(t("userDeleted"))
-    } catch (err: any) {
-      toast.error(err.message ?? tc("delete"))
+    } catch {
+      toast.error(te("deleteFailed"))
     }
   }
 

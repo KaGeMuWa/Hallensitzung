@@ -1100,7 +1100,7 @@ function DroppableSeat({
           showDropHighlight
             ? "bg-primary/20 border-primary border-solid ring-2 ring-primary/30"
             : showSwapHighlight
-              ? "bg-amber-100 border-amber-400 border-solid ring-2 ring-amber-300/50"
+              ? "bg-amber-400/20 border-amber-400 border-solid ring-2 ring-amber-300/50"
               : isOccupied
                 ? "bg-primary/10 border-primary/30 text-foreground"
                 : isDragging

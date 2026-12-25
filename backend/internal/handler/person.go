@@ -30,7 +30,7 @@ func (h *PersonHandler) Create(c *fiber.Ctx) error {
 	eventID, err := parseUUID(c.Params("eventId"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -42,14 +42,14 @@ func (h *PersonHandler) Create(c *fiber.Ctx) error {
 	var req createPersonRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if len(req.Name) < 2 || len(req.Name) > 80 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "name must be 2-80 characters",
+			"error": "Name muss zwischen 2 und 80 Zeichen lang sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -66,7 +66,7 @@ func (h *PersonHandler) Create(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to create person",
+			"error": "Gast konnte nicht erstellt werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -79,7 +79,7 @@ func (h *PersonHandler) List(c *fiber.Ctx) error {
 	eventID, err := parseUUID(c.Params("eventId"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -91,7 +91,7 @@ func (h *PersonHandler) List(c *fiber.Ctx) error {
 	persons, err := h.q.ListPersonsByEvent(c.Context(), eventID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to list persons",
+			"error": "Gäste konnten nicht geladen werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -107,7 +107,7 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person ID",
+			"error": "Ungültige Gast-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -115,7 +115,7 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 	existing, err := h.q.GetPerson(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -126,7 +126,7 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 	var req updatePersonRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -138,7 +138,7 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -154,7 +154,7 @@ func (h *PersonHandler) AssignSeat(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person ID",
+			"error": "Ungültige Gast-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -162,7 +162,7 @@ func (h *PersonHandler) AssignSeat(c *fiber.Ctx) error {
 	existing, err := h.q.GetPerson(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -173,7 +173,7 @@ func (h *PersonHandler) AssignSeat(c *fiber.Ctx) error {
 	var req assignSeatRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -187,12 +187,12 @@ func (h *PersonHandler) AssignSeat(c *fiber.Ctx) error {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-				"error": "seat already occupied",
+				"error": "Platz ist bereits belegt",
 				"code":  "CONFLICT",
 			})
 		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to assign seat",
+			"error": "Platz konnte nicht zugewiesen werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -208,7 +208,7 @@ func (h *PersonHandler) Park(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person ID",
+			"error": "Ungültige Gast-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -216,7 +216,7 @@ func (h *PersonHandler) Park(c *fiber.Ctx) error {
 	existing, err := h.q.GetPerson(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -227,7 +227,7 @@ func (h *PersonHandler) Park(c *fiber.Ctx) error {
 	person, err := h.q.ParkPerson(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -243,7 +243,7 @@ func (h *PersonHandler) Delete(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person ID",
+			"error": "Ungültige Gast-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -252,7 +252,7 @@ func (h *PersonHandler) Delete(c *fiber.Ctx) error {
 	person, err := h.q.GetPerson(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -262,7 +262,7 @@ func (h *PersonHandler) Delete(c *fiber.Ctx) error {
 
 	if err := h.q.DeletePerson(c.Context(), id); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found",
+			"error": "Gast nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -283,7 +283,7 @@ func (h *PersonHandler) Swap(c *fiber.Ctx) error {
 	var req swapRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -291,7 +291,7 @@ func (h *PersonHandler) Swap(c *fiber.Ctx) error {
 	idA, err := parseUUID(req.PersonAID)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person_a_id",
+			"error": "Ungültige person_a_id",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -299,7 +299,7 @@ func (h *PersonHandler) Swap(c *fiber.Ctx) error {
 	idB, err := parseUUID(req.PersonBID)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person_b_id",
+			"error": "Ungültige person_b_id",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -307,20 +307,20 @@ func (h *PersonHandler) Swap(c *fiber.Ctx) error {
 	personA, err := h.q.GetPerson(c.Context(), idA)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person A not found",
+			"error": "Gast A nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
 	personB, err := h.q.GetPerson(c.Context(), idB)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person B not found",
+			"error": "Gast B nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
 	if uuidToString(personA.EventID) != uuidToString(personB.EventID) {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "persons must belong to the same event",
+			"error": "Gäste müssen zur selben Veranstaltung gehören",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -334,7 +334,7 @@ func (h *PersonHandler) Swap(c *fiber.Ctx) error {
 		ID_2: idB,
 	}); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to swap seats",
+			"error": "Plätze konnten nicht getauscht werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import type { Hall, HallOpening } from "@/lib/floorplan/hall"
 
 const MARGIN = 70
-const EXIT_COLOR = "#15803d"
+const EXIT_COLOR = "#22c55e"
 
 interface HallPlanProps {
   hall: Hall

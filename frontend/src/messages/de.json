@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Platzhalter",
+    "appName": "Hallensitzung KaGeMuWa",
     "loading": "Laden...",
     "save": "Speichern",
     "cancel": "Abbrechen",
@@ -15,7 +15,8 @@
     "confirm": "Bestätigen",
     "noResults": "Keine Ergebnisse.",
     "seats": "Plätze",
-    "name": "Name"
+    "name": "Name",
+    "retry": "Erneut versuchen"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -34,11 +35,6 @@
     "title": "Sitzplan Hallensitzung"
   },
   "floorplan": {
-    "hall": {
-      "title": "Grundriss der Halle",
-      "stage": "Bühne",
-      "exit": "Notausgang"
-    },
     "toolbar": {
       "undo": "Rückgängig",
       "redo": "Wiederholen",
@@ -136,6 +132,11 @@
       "planConfirmDescription": "Die Tische dieser Veranstaltung werden durch „{name}“ ersetzt. Gäste, deren Platz es im neuen Plan nicht gibt, müssen neu platziert werden.",
       "planApply": "Übernehmen",
       "planApplied": "„{name}“ übernommen"
+    },
+    "hall": {
+      "title": "Grundriss der Halle",
+      "stage": "Bühne",
+      "exit": "Notausgang"
     }
   },
   "events": {
@@ -292,7 +293,8 @@
     "eventNotFound": "Veranstaltung nicht gefunden",
     "eventLoadFailed": "Fehler beim Laden der Veranstaltung",
     "nameUpdateFailed": "Fehler beim Aktualisieren des Namens",
-    "passwordChangeFailed": "Fehler beim Ändern des Passworts"
+    "passwordChangeFailed": "Fehler beim Ändern des Passworts",
+    "actionFailed": "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
   },
   "success": {
     "guestPlaced": "Gast platziert",
@@ -346,6 +348,31 @@
     "noPermission": "Sie haben keine Berechtigung, diese Seite anzuzeigen.",
     "connectionFailed": "Verbindung zum Server fehlgeschlagen.",
     "updateFailed": "Fehler beim Aktualisieren"
+  },
+  "authErrors": {
+    "INVALID_EMAIL_OR_PASSWORD": "E-Mail-Adresse oder Passwort ist falsch.",
+    "INVALID_PASSWORD": "Das Passwort ist falsch.",
+    "INVALID_EMAIL": "Die E-Mail-Adresse ist ungültig.",
+    "EMAIL_NOT_VERIFIED": "Ihre E-Mail-Adresse ist noch nicht bestätigt. Wir haben Ihnen einen neuen Bestätigungslink geschickt.",
+    "PASSWORD_TOO_SHORT": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+    "PASSWORD_TOO_LONG": "Das Passwort darf höchstens 128 Zeichen lang sein.",
+    "USER_ALREADY_EXISTS": "Es gibt bereits einen Benutzer mit dieser E-Mail-Adresse.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Es gibt bereits einen Benutzer mit dieser E-Mail-Adresse.",
+    "USER_NOT_FOUND": "Benutzer nicht gefunden.",
+    "CREDENTIAL_ACCOUNT_NOT_FOUND": "Für dieses Konto ist noch kein Passwort festgelegt.",
+    "SESSION_EXPIRED": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "SESSION_NOT_FRESH": "Bitte melden Sie sich erneut an, um fortzufahren.",
+    "UNAUTHORIZED": "Bitte melden Sie sich erneut an.",
+    "BANNED_USER": "Ihr Konto ist gesperrt.",
+    "YOU_ARE_NOT_ALLOWED_TO_CHANGE_USERS_ROLE": "Sie dürfen keine Rollen ändern.",
+    "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "Sie dürfen keine Benutzer einladen.",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_USERS": "Sie dürfen keine Benutzer löschen.",
+    "YOU_CANNOT_REMOVE_YOURSELF": "Sie können Ihren eigenen Account nicht löschen.",
+    "INVALID_CODE": "Der Code ist ungültig. Bitte versuchen Sie es erneut.",
+    "INVALID_BACKUP_CODE": "Der Backup-Code ist ungültig.",
+    "INVALID_TWO_FACTOR_COOKIE": "Die Anmeldung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE": "Zu viele Versuche. Bitte melden Sie sich erneut an.",
+    "TOO_MANY_REQUESTS": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut."
   },
   "settings": {
     "title": "Einstellungen",

@@ -42,7 +42,7 @@ func main() {
 	}
 
 	app := fiber.New(fiber.Config{
-		AppName:      "Platzhalter API",
+		AppName:      "Hallensitzung KaGeMuWa API",
 		ErrorHandler: errorHandler,
 	})
 

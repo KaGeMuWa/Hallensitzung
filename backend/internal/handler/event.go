@@ -27,21 +27,21 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	var req createEventRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if len(req.Name) == 0 || len(req.Name) > 255 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "name must be 1-255 characters",
+			"error": "Name muss zwischen 1 und 255 Zeichen lang sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
 
 	if len(req.Description) > 5000 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "description must be at most 5000 characters",
+			"error": "Beschreibung darf maximal 5000 Zeichen lang sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -50,7 +50,7 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	if req.EventDate != nil && *req.EventDate != "" {
 		if err := eventDate.Scan(*req.EventDate); err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "invalid date format (use YYYY-MM-DD)",
+				"error": "Ungültiges Datumsformat (erwartet: JJJJ-MM-TT)",
 				"code":  "VALIDATION_ERROR",
 			})
 		}
@@ -62,7 +62,7 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	tx, err := h.pool.Begin(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to begin transaction",
+			"error": "Interner Fehler",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -78,7 +78,7 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to create event",
+			"error": "Veranstaltung konnte nicht erstellt werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -86,14 +86,14 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	_, err = qtx.CreateFloorPlan(c.Context(), event.ID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to create floor plan",
+			"error": "Tischplan konnte nicht erstellt werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
 
 	if err := tx.Commit(c.Context()); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to commit transaction",
+			"error": "Interner Fehler",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -105,7 +105,7 @@ func (h *EventHandler) List(c *fiber.Ctx) error {
 	events, err := h.q.ListEvents(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to list events",
+			"error": "Veranstaltungen konnten nicht geladen werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -116,7 +116,7 @@ func (h *EventHandler) Get(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -128,7 +128,7 @@ func (h *EventHandler) Get(c *fiber.Ctx) error {
 	event, err := h.q.GetEvent(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "event not found",
+			"error": "Veranstaltung nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -140,7 +140,7 @@ func (h *EventHandler) Update(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -152,21 +152,21 @@ func (h *EventHandler) Update(c *fiber.Ctx) error {
 	var req createEventRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if len(req.Name) == 0 || len(req.Name) > 255 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "name must be 1-255 characters",
+			"error": "Name muss zwischen 1 und 255 Zeichen lang sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
 
 	if len(req.Description) > 5000 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "description must be at most 5000 characters",
+			"error": "Beschreibung darf maximal 5000 Zeichen lang sein",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -175,7 +175,7 @@ func (h *EventHandler) Update(c *fiber.Ctx) error {
 	if req.EventDate != nil && *req.EventDate != "" {
 		if err := eventDate.Scan(*req.EventDate); err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "invalid date format",
+				"error": "Ungültiges Datumsformat",
 				"code":  "VALIDATION_ERROR",
 			})
 		}
@@ -189,7 +189,7 @@ func (h *EventHandler) Update(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "event not found",
+			"error": "Veranstaltung nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -200,7 +200,7 @@ func (h *EventHandler) Delete(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -211,7 +211,7 @@ func (h *EventHandler) Delete(c *fiber.Ctx) error {
 
 	if err := h.q.DeleteEvent(c.Context(), id); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "event not found",
+			"error": "Veranstaltung nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}

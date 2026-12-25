@@ -14,11 +14,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient, signIn } from "@/lib/auth"
+import { useAuthErrorMessage } from "@/lib/auth-error"
 import { Loader2Icon } from "lucide-react"
 
 export default function LoginPage() {
   const router = useRouter()
   const t = useTranslations("login")
+  const authError = useAuthErrorMessage()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [step, setStep] = useState<"credentials" | "two-factor">("credentials")
@@ -40,7 +42,7 @@ export default function LoginPage() {
     })
 
     if (error) {
-      setError(error.message ?? t("error"))
+      setError(authError(error, t("error")))
       setLoading(false)
       return
     }
@@ -65,7 +67,7 @@ export default function LoginPage() {
         : await authClient.twoFactor.verifyBackupCode({ code })
 
       if (result.error) {
-        setError(result.error.message ?? t("invalidCode"))
+        setError(authError(result.error, t("invalidCode")))
         setLoading(false)
         return
       }

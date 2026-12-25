@@ -1,4 +1,4 @@
-# Platzhalter — Claude Code Instructions
+# Hallensitzung KaGeMuWa — Claude Code Instructions
 
 Read `AGENTS.md` for full development rules. Read `DESIGN.md` for architecture and design decisions.
 

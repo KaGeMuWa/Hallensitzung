@@ -11,8 +11,8 @@ import {
 import type { Event, FloorPlanLayout, Person } from "@/lib/types"
 import { computeSeatsForTable, getTotalSeatCount } from "@/lib/floorplan"
 
-const GOLD = "#c8a96e"
-const NACHT = "#0d0d0f"
+const BRAND_RED = "#CC0000"
+const BLACK = "#0a0a0a"
 
 const styles = StyleSheet.create({
   page: {
@@ -26,13 +26,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     marginBottom: 20,
     borderBottomWidth: 2,
-    borderBottomColor: GOLD,
+    borderBottomColor: BRAND_RED,
     paddingBottom: 12,
   },
   title: {
     fontSize: 24,
     fontFamily: "Helvetica-Bold",
-    color: NACHT,
+    color: BLACK,
   },
   subtitle: {
     fontSize: 10,
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   },
   brand: {
     fontSize: 8,
-    color: GOLD,
+    color: BRAND_RED,
     fontFamily: "Helvetica-Bold",
     letterSpacing: 2,
   },
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontFamily: "Helvetica-Bold",
-    color: NACHT,
+    color: BLACK,
     marginBottom: 8,
     paddingBottom: 4,
     borderBottomWidth: 1,
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   tableName: {
     fontSize: 11,
     fontFamily: "Helvetica-Bold",
-    color: NACHT,
+    color: BLACK,
     backgroundColor: "#f5f5f5",
     padding: 6,
     borderRadius: 3,
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   personName: {
     flex: 1,
     fontSize: 10,
-    color: NACHT,
+    color: BLACK,
   },
   emptyText: {
     fontSize: 9,
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 18,
     fontFamily: "Helvetica-Bold",
-    color: NACHT,
+    color: BLACK,
   },
   statLabel: {
     fontSize: 8,
@@ -181,7 +181,7 @@ function SeatingPlanDocument({
               </Text>
             )}
           </View>
-          <Text style={styles.brand}>PLATZHALTER</Text>
+          <Text style={styles.brand}>HALLENSITZUNG KAGEMUWA</Text>
         </View>
 
         {/* Stats */}
@@ -267,7 +267,7 @@ function SeatingPlanDocument({
               minute: "2-digit",
             })}
           </Text>
-          <Text>Platzhalter — Sitzplan-Verwaltung</Text>
+          <Text>Hallensitzung KaGeMuWa — Sitzplan-Verwaltung</Text>
         </View>
       </Page>
     </Document>

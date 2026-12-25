@@ -86,7 +86,7 @@ export const auth = betterAuth({
       defaultRole: "moderator",
     }),
     twoFactor({
-      issuer: "Platzhalter",
+      issuer: "Hallensitzung KaGeMuWa",
     }),
     jwt({
       jwt: {

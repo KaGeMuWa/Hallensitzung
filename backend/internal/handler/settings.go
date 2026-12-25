@@ -40,7 +40,7 @@ func (h *SettingsHandler) Get(c *fiber.Ctx) error {
 	settings, err := h.q.GetSettings(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to load settings",
+			"error": "Einstellungen konnten nicht geladen werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -51,14 +51,14 @@ func (h *SettingsHandler) Update(c *fiber.Ctx) error {
 	var req updateSettingsRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if !req.valid() {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "a value is out of range",
+			"error": "Ein Wert liegt außerhalb des zulässigen Bereichs",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -75,7 +75,7 @@ func (h *SettingsHandler) Update(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to update settings",
+			"error": "Einstellungen konnten nicht gespeichert werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}

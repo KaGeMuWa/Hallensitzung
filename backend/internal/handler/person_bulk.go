@@ -24,14 +24,14 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 	var req bulkAssignRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if len(req.Assignments) == 0 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "no assignments provided",
+			"error": "Keine Zuweisungen angegeben",
 			"code":  "VALIDATION_ERROR",
 		})
 	}
@@ -40,14 +40,14 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 	firstID, err := parseUUID(req.Assignments[0].PersonID)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid person_id: " + req.Assignments[0].PersonID,
+			"error": "Ungültige Gast-ID: " + req.Assignments[0].PersonID,
 			"code":  "BAD_REQUEST",
 		})
 	}
 	firstPerson, err := h.q.GetPerson(c.Context(), firstID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "person not found: " + req.Assignments[0].PersonID,
+			"error": "Gast nicht gefunden: " + req.Assignments[0].PersonID,
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -60,7 +60,7 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 	tx, err := h.pool.Begin(c.Context())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to begin transaction",
+			"error": "Interner Fehler",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
@@ -73,7 +73,7 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 		id, err := parseUUID(a.PersonID)
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "invalid person_id: " + a.PersonID,
+				"error": "Ungültige Gast-ID: " + a.PersonID,
 				"code":  "BAD_REQUEST",
 			})
 		}
@@ -87,12 +87,12 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-					"error": "seat already occupied",
+					"error": "Platz ist bereits belegt",
 					"code":  "CONFLICT",
 				})
 			}
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": "failed to assign seat for person: " + a.PersonID,
+				"error": "Platz konnte nicht zugewiesen werden für Gast: " + a.PersonID,
 				"code":  "INTERNAL_ERROR",
 			})
 		}
@@ -102,7 +102,7 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 
 	if err := tx.Commit(c.Context()); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to commit transaction",
+			"error": "Interner Fehler",
 			"code":  "INTERNAL_ERROR",
 		})
 	}

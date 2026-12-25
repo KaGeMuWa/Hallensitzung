@@ -93,7 +93,7 @@ func planError(c *fiber.Ctx, status int, code, message string) error {
 func (h *SeatingPlanHandler) List(c *fiber.Ctx) error {
 	plans, err := h.q.ListSeatingPlans(c.Context())
 	if err != nil {
-		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to list seating plans")
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungspläne konnten nicht geladen werden")
 	}
 	resp := make([]seatingPlanResponse, len(plans))
 	for i, p := range plans {
@@ -105,14 +105,14 @@ func (h *SeatingPlanHandler) List(c *fiber.Ctx) error {
 func (h *SeatingPlanHandler) Get(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
-		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "invalid seating plan ID")
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Bestuhlungsplan-ID")
 	}
 	plan, err := h.q.GetSeatingPlan(c.Context(), id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return planError(c, fiber.StatusNotFound, "NOT_FOUND", "seating plan not found")
+		return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Bestuhlungsplan nicht gefunden")
 	}
 	if err != nil {
-		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to load seating plan")
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht geladen werden")
 	}
 	return c.JSON(toSeatingPlanResponse(plan))
 }
@@ -120,15 +120,15 @@ func (h *SeatingPlanHandler) Get(c *fiber.Ctx) error {
 func (h *SeatingPlanHandler) Create(c *fiber.Ctx) error {
 	var req seatingPlanRequest
 	if err := c.BodyParser(&req); err != nil {
-		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "invalid request body")
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Anfrage")
 	}
 	name := strings.TrimSpace(req.Name)
 	if !planNameValid(name) {
-		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "name must be 1-255 characters")
+		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Der Name muss 1 bis 255 Zeichen lang sein")
 	}
 	plan, err := h.q.CreateSeatingPlan(c.Context(), name)
 	if err != nil {
-		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to create seating plan")
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht erstellt werden")
 	}
 	return c.Status(fiber.StatusCreated).JSON(toSeatingPlanResponse(plan))
 }
@@ -136,18 +136,18 @@ func (h *SeatingPlanHandler) Create(c *fiber.Ctx) error {
 func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
-		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "invalid seating plan ID")
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Bestuhlungsplan-ID")
 	}
 	var req seatingPlanRequest
 	if err := c.BodyParser(&req); err != nil {
-		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "invalid request body")
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Anfrage")
 	}
 	name := strings.TrimSpace(req.Name)
 	if !planNameValid(name) {
-		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "name must be 1-255 characters")
+		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Der Name muss 1 bis 255 Zeichen lang sein")
 	}
 	if !planLayoutValid(req.Layout) {
-		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "invalid layout")
+		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Ungültiger Tischplan")
 	}
 
 	plan, err := h.q.UpdateSeatingPlan(c.Context(), queries.UpdateSeatingPlanParams{
@@ -159,12 +159,12 @@ func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Either the plan is gone or someone else saved it in the meantime
 		if _, err := h.q.GetSeatingPlan(c.Context(), id); err != nil {
-			return planError(c, fiber.StatusNotFound, "NOT_FOUND", "seating plan not found")
+			return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Bestuhlungsplan nicht gefunden")
 		}
-		return planError(c, fiber.StatusConflict, "VERSION_CONFLICT", "seating plan was updated by another user")
+		return planError(c, fiber.StatusConflict, "VERSION_CONFLICT", "Der Bestuhlungsplan wurde von einem anderen Benutzer geändert")
 	}
 	if err != nil {
-		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to update seating plan")
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht gespeichert werden")
 	}
 	return c.JSON(toSeatingPlanResponse(plan))
 }
@@ -172,14 +172,14 @@ func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 func (h *SeatingPlanHandler) Delete(c *fiber.Ctx) error {
 	id, err := parseUUID(c.Params("id"))
 	if err != nil {
-		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "invalid seating plan ID")
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Bestuhlungsplan-ID")
 	}
 	rows, err := h.q.DeleteSeatingPlan(c.Context(), id)
 	if err != nil {
-		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to delete seating plan")
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht gelöscht werden")
 	}
 	if rows == 0 {
-		return planError(c, fiber.StatusNotFound, "NOT_FOUND", "seating plan not found")
+		return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Bestuhlungsplan nicht gefunden")
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }
