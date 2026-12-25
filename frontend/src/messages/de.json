@@ -34,6 +34,11 @@
     "title": "Sitzplan Hallensitzung"
   },
   "floorplan": {
+    "hall": {
+      "title": "Grundriss der Halle",
+      "stage": "Bühne",
+      "exit": "Notausgang"
+    },
     "toolbar": {
       "undo": "Rückgängig",
       "redo": "Wiederholen",

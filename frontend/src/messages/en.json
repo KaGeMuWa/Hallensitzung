@@ -34,6 +34,11 @@
     "title": "Sitzplan Hallensitzung"
   },
   "floorplan": {
+    "hall": {
+      "title": "Hall floor plan",
+      "stage": "Stage",
+      "exit": "Emergency exit"
+    },
     "toolbar": {
       "undo": "Undo",
       "redo": "Redo",
