@@ -24,11 +24,11 @@ import { getTotalSeatCount } from "@/lib/floorplan"
 import { toast } from "sonner"
 import type { SeatingPlan, Settings } from "@/lib/types"
 
-type SettingsField = Exclude<keyof Settings, "updated_at">
+type SettingsField = Exclude<keyof Settings, "updated_at" | "table_arrangement">
 
 interface FieldConfig {
   name: SettingsField
-  label: "length" | "width" | "count"
+  label: "length" | "width" | "count" | "depth" | "steps"
   min: number
   max: number
 }
@@ -36,12 +36,20 @@ interface FieldConfig {
 const COUNT = { label: "count", min: 0, max: 10000 } as const
 
 // Same limits as in the backend
-const SECTIONS: { key: "hall" | "tables" | "chairs"; fields: FieldConfig[] }[] = [
+const SECTIONS: { key: "hall" | "stairs" | "tables" | "chairs"; fields: FieldConfig[] }[] = [
   {
     key: "hall",
     fields: [
       { name: "hall_length", label: "length", min: 500, max: 10000 },
       { name: "hall_width", label: "width", min: 500, max: 10000 },
+    ],
+  },
+  {
+    key: "stairs",
+    fields: [
+      { name: "stairs_width", label: "width", min: 50, max: 1000 },
+      { name: "stairs_depth", label: "depth", min: 20, max: 500 },
+      { name: "stairs_steps", label: "steps", min: 1, max: 20 },
     ],
   },
   {
@@ -94,12 +102,13 @@ function BasicSettingsCard() {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     // Only the counts may be empty, the browser enforces the other fields
-    const body = Object.fromEntries(
+    const body: Record<string, unknown> = Object.fromEntries(
       SECTIONS.flatMap((s) => s.fields).map(({ name }) => {
         const value = form.get(name)
         return [name, value === "" ? null : Number(value)]
       })
     )
+    body.table_arrangement = form.get("table_arrangement")
     setSaving(true)
     try {
       setSettings(
@@ -149,6 +158,27 @@ function BasicSettingsCard() {
                 </div>
                 {section.key === "hall" && (
                   <p className="text-sm text-muted-foreground">{t("hallHint")}</p>
+                )}
+                {section.key === "stairs" && (
+                  <p className="text-sm text-muted-foreground">{t("stairsHint")}</p>
+                )}
+                {section.key === "tables" && (
+                  <div>
+                    <p className="text-sm text-muted-foreground">{t("tablesHint")}</p>
+                    {(["end_to_end", "side_by_side"] as const).map((arrangement) => (
+                      <label key={arrangement} className="flex min-h-11 items-center gap-3 text-sm">
+                        <input
+                          type="radio"
+                          name="table_arrangement"
+                          value={arrangement}
+                          defaultChecked={settings.table_arrangement === arrangement}
+                          disabled={saving}
+                          className="size-5 accent-primary"
+                        />
+                        {t(arrangement)}
+                      </label>
+                    ))}
+                  </div>
                 )}
               </fieldset>
             ))}

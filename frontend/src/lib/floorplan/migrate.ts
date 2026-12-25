@@ -10,6 +10,7 @@ import { generateId, DEFAULT_TABLE_WIDTH, DEFAULT_TABLE_HEIGHT } from "./constan
 interface MaybeLayout {
   tables: (FloorPlanTable | LegacyFloorPlanTable)[]
   shapes?: unknown[]
+  music?: FloorPlanLayout["music"]
   width: number
   height: number
 }
@@ -29,6 +30,7 @@ export function migrateLayout(raw: MaybeLayout): FloorPlanLayout {
 
   return {
     tables,
+    music: raw.music ?? null,
     shapes: (raw.shapes as FloorPlanLayout["shapes"]) ?? [],
     width: raw.width,
     height: raw.height,

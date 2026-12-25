@@ -418,6 +418,7 @@ export default function PlannerPage() {
     const newTables = withTableSize(plan.layout.tables, settings)
     await saveLayout({
       tables: newTables,
+      music: plan.layout.music ?? null,
       width: settings.hall_length,
       height: settings.hall_width,
     })

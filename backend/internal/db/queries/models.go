@@ -83,16 +83,20 @@ type Session struct {
 }
 
 type Setting struct {
-	ID          bool               `json:"id"`
-	HallLength  int32              `json:"hall_length"`
-	HallWidth   int32              `json:"hall_width"`
-	TableLength int32              `json:"table_length"`
-	TableWidth  int32              `json:"table_width"`
-	TableCount  *int32             `json:"table_count"`
-	ChairLength int32              `json:"chair_length"`
-	ChairWidth  int32              `json:"chair_width"`
-	ChairCount  *int32             `json:"chair_count"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID               bool               `json:"id"`
+	HallLength       int32              `json:"hall_length"`
+	HallWidth        int32              `json:"hall_width"`
+	TableLength      int32              `json:"table_length"`
+	TableWidth       int32              `json:"table_width"`
+	TableCount       *int32             `json:"table_count"`
+	ChairLength      int32              `json:"chair_length"`
+	ChairWidth       int32              `json:"chair_width"`
+	ChairCount       *int32             `json:"chair_count"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	StairsWidth      int32              `json:"stairs_width"`
+	StairsDepth      int32              `json:"stairs_depth"`
+	StairsSteps      int32              `json:"stairs_steps"`
+	TableArrangement string             `json:"table_arrangement"`
 }
 
 type TwoFactor struct {

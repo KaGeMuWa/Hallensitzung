@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
-import type { Hall, HallOpening } from "@/lib/floorplan/hall"
+import type { FurnishedHall, HallOpening } from "@/lib/floorplan/hall"
 
 const MARGIN = 70
 const EXIT_COLOR = "#22c55e"
 
 interface HallPlanProps {
-  hall: Hall
+  hall: FurnishedHall
   className?: string
   /** SVG content drawn on top of the hall, in centimetres. */
   children?: ReactNode
@@ -20,6 +20,7 @@ export function HallPlan({ hall, className, children }: HallPlanProps) {
   const right = Math.max(...hall.stage.map((p) => p.x))
   const stageLeft = Math.min(...hall.stage.map((p) => p.x))
   const stairs = hall.stageStairs
+  const centerStairs = hall.centerStairs
 
   return (
     <svg
@@ -53,6 +54,19 @@ export function HallPlan({ hall, className, children }: HallPlanProps) {
           const y = stairs.y + ((i + 1) * stairs.height) / stairs.steps
           return <line key={i} x1={stairs.x} x2={stairs.x + stairs.width} y1={y} y2={y} />
         })}
+        <rect
+          x={centerStairs.x}
+          y={centerStairs.y}
+          width={centerStairs.width}
+          height={centerStairs.height}
+          fill="var(--accent)"
+        />
+        {Array.from({ length: centerStairs.steps - 1 }, (_, i) => {
+          const x = centerStairs.x + ((i + 1) * centerStairs.width) / centerStairs.steps
+          return (
+            <line key={i} x1={x} x2={x} y1={centerStairs.y} y2={centerStairs.y + centerStairs.height} />
+          )
+        })}
       </g>
 
       {hall.openings.map((o) => (
@@ -76,7 +90,7 @@ function Opening({
   exitLabel,
 }: {
   opening: HallOpening
-  hall: Hall
+  hall: FurnishedHall
   exitLabel: string
 }) {
   const { kind, side, from, to } = opening

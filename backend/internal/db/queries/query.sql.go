@@ -374,7 +374,7 @@ func (q *Queries) GetSeatingPlan(ctx context.Context, id pgtype.UUID) (SeatingPl
 
 const getSettings = `-- name: GetSettings :one
 
-SELECT id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at FROM settings
+SELECT id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at, stairs_width, stairs_depth, stairs_steps, table_arrangement FROM settings
 `
 
 // ============================================================
@@ -394,6 +394,10 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.ChairWidth,
 		&i.ChairCount,
 		&i.UpdatedAt,
+		&i.StairsWidth,
+		&i.StairsDepth,
+		&i.StairsSteps,
+		&i.TableArrangement,
 	)
 	return i, err
 }
@@ -873,19 +877,25 @@ UPDATE settings
 SET hall_length = $1, hall_width = $2,
     table_length = $3, table_width = $4, table_count = $5,
     chair_length = $6, chair_width = $7, chair_count = $8,
+    stairs_width = $9, stairs_depth = $10, stairs_steps = $11,
+    table_arrangement = $12,
     updated_at = NOW()
-RETURNING id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at
+RETURNING id, hall_length, hall_width, table_length, table_width, table_count, chair_length, chair_width, chair_count, updated_at, stairs_width, stairs_depth, stairs_steps, table_arrangement
 `
 
 type UpdateSettingsParams struct {
-	HallLength  int32  `json:"hall_length"`
-	HallWidth   int32  `json:"hall_width"`
-	TableLength int32  `json:"table_length"`
-	TableWidth  int32  `json:"table_width"`
-	TableCount  *int32 `json:"table_count"`
-	ChairLength int32  `json:"chair_length"`
-	ChairWidth  int32  `json:"chair_width"`
-	ChairCount  *int32 `json:"chair_count"`
+	HallLength       int32  `json:"hall_length"`
+	HallWidth        int32  `json:"hall_width"`
+	TableLength      int32  `json:"table_length"`
+	TableWidth       int32  `json:"table_width"`
+	TableCount       *int32 `json:"table_count"`
+	ChairLength      int32  `json:"chair_length"`
+	ChairWidth       int32  `json:"chair_width"`
+	ChairCount       *int32 `json:"chair_count"`
+	StairsWidth      int32  `json:"stairs_width"`
+	StairsDepth      int32  `json:"stairs_depth"`
+	StairsSteps      int32  `json:"stairs_steps"`
+	TableArrangement string `json:"table_arrangement"`
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (Setting, error) {
@@ -898,6 +908,10 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.ChairLength,
 		arg.ChairWidth,
 		arg.ChairCount,
+		arg.StairsWidth,
+		arg.StairsDepth,
+		arg.StairsSteps,
+		arg.TableArrangement,
 	)
 	var i Setting
 	err := row.Scan(
@@ -911,6 +925,10 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.ChairWidth,
 		&i.ChairCount,
 		&i.UpdatedAt,
+		&i.StairsWidth,
+		&i.StairsDepth,
+		&i.StairsSteps,
+		&i.TableArrangement,
 	)
 	return i, err
 }

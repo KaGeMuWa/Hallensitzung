@@ -63,11 +63,18 @@ func planLayoutValid(raw json.RawMessage) bool {
 				SeatCount int `json:"seatCount"`
 			} `json:"edges"`
 		} `json:"tables"`
+		Music *struct {
+			Width  float64 `json:"width"`
+			Height float64 `json:"height"`
+		} `json:"music"`
 	}
 	if err := json.Unmarshal(raw, &layout); err != nil || layout.Tables == nil {
 		return false
 	}
 	if len(layout.Tables) > maxPlanTables {
+		return false
+	}
+	if m := layout.Music; m != nil && (m.Width < 50 || m.Width > 2000 || m.Height < 50 || m.Height > 2000) {
 		return false
 	}
 	ids := make(map[string]struct{}, len(layout.Tables))
