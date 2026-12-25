@@ -1,6 +1,6 @@
 {
-  "name": "Platzhalter",
-  "short_name": "Platzhalter",
+  "name": "Hallensitzung KaGeMuWa",
+  "short_name": "Hallensitzung",
   "description": "Sitzplan-Verwaltung für Veranstaltungen",
   "start_url": "/",
   "display": "standalone",

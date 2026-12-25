@@ -44,7 +44,7 @@ export function sendVerificationMail(user: { name: string; email: string }, link
     subject: "Bitte bestätigen Sie Ihre E-Mail-Adresse",
     paragraphs: [
       `Hallo ${user.name},`,
-      "für diese E-Mail-Adresse wurde ein Konto bei Platzhalter angelegt. Bitte bestätigen Sie die Adresse, damit Sie sich anmelden können.",
+      "für diese E-Mail-Adresse wurde ein Konto bei Hallensitzung KaGeMuWa angelegt. Bitte bestätigen Sie die Adresse, damit Sie sich anmelden können.",
     ],
     linkLabel: "E-Mail-Adresse bestätigen",
     link,
@@ -59,10 +59,10 @@ export function sendUserInviteMail(
 ) {
   return sendLinkMail({
     to: user.email,
-    subject: "Ihr Zugang zu Platzhalter",
+    subject: "Ihr Zugang zu Hallensitzung KaGeMuWa",
     paragraphs: [
       `Hallo ${user.name},`,
-      "für Sie wurde ein Konto bei Platzhalter angelegt, der Sitzplanung für Veranstaltungen. Bitte legen Sie Ihr Passwort fest, danach können Sie sich anmelden.",
+      "für Sie wurde ein Konto bei Hallensitzung KaGeMuWa angelegt, der Sitzplanung für Veranstaltungen. Bitte legen Sie Ihr Passwort fest, danach können Sie sich anmelden.",
     ],
     linkLabel: "Passwort festlegen",
     link,

@@ -62,6 +62,15 @@ type Person struct {
 	BookedTable *string            `json:"booked_table"`
 }
 
+type SeatingPlan struct {
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	Layout    []byte             `json:"layout"`
+	Version   int32              `json:"version"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
 type Session struct {
 	ID        string             `json:"id"`
 	UserId    string             `json:"userId"`
@@ -71,6 +80,19 @@ type Session struct {
 	UserAgent *string            `json:"userAgent"`
 	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
+}
+
+type Setting struct {
+	ID          bool               `json:"id"`
+	HallLength  int32              `json:"hall_length"`
+	HallWidth   int32              `json:"hall_width"`
+	TableLength int32              `json:"table_length"`
+	TableWidth  int32              `json:"table_width"`
+	TableCount  *int32             `json:"table_count"`
+	ChairLength int32              `json:"chair_length"`
+	ChairWidth  int32              `json:"chair_width"`
+	ChairCount  *int32             `json:"chair_count"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
 type TwoFactor struct {

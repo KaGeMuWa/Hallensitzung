@@ -43,7 +43,9 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: BRAND_RED,
     fontFamily: "Helvetica-Bold",
-    letterSpacing: 2,
+    letterSpacing: 1,
+    flexShrink: 0,
+    marginLeft: 16,
   },
   section: {
     marginBottom: 16,
@@ -168,7 +170,7 @@ function SeatingPlanDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.title}>{event.name}</Text>
             {event.event_date && (
               <Text style={styles.subtitle}>
@@ -181,7 +183,7 @@ function SeatingPlanDocument({
               </Text>
             )}
           </View>
-          <Text style={styles.brand}>PLATZHALTER</Text>
+          <Text style={styles.brand}>HALLENSITZUNG KAGEMUWA</Text>
         </View>
 
         {/* Stats */}
@@ -267,7 +269,7 @@ function SeatingPlanDocument({
               minute: "2-digit",
             })}
           </Text>
-          <Text>Platzhalter — Sitzplan-Verwaltung</Text>
+          <Text>Hallensitzung KaGeMuWa — Sitzplan-Verwaltung</Text>
         </View>
       </Page>
     </Document>

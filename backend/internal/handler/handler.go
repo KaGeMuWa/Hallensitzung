@@ -6,12 +6,14 @@ import (
 )
 
 type Handlers struct {
-	Health    *HealthHandler
-	Event     *EventHandler
-	FloorPlan *FloorPlanHandler
-	Person    *PersonHandler
-	Admin     *AdminHandler
-	SSE       *SSEHandler
+	Health      *HealthHandler
+	Event       *EventHandler
+	FloorPlan   *FloorPlanHandler
+	Person      *PersonHandler
+	Admin       *AdminHandler
+	SSE         *SSEHandler
+	Settings    *SettingsHandler
+	SeatingPlan *SeatingPlanHandler
 }
 
 func NewHandlers(pool *pgxpool.Pool) *Handlers {
@@ -19,11 +21,13 @@ func NewHandlers(pool *pgxpool.Pool) *Handlers {
 	sse := NewSSEHandler()
 
 	return &Handlers{
-		Health:    NewHealthHandler(pool),
-		Event:     NewEventHandler(q, pool),
-		FloorPlan: NewFloorPlanHandler(q),
-		Person:    NewPersonHandler(q, pool, sse),
-		Admin:     NewAdminHandler(q),
-		SSE:       sse,
+		Health:      NewHealthHandler(pool),
+		Event:       NewEventHandler(q, pool),
+		FloorPlan:   NewFloorPlanHandler(q),
+		Person:      NewPersonHandler(q, pool, sse),
+		Admin:       NewAdminHandler(q),
+		SSE:         sse,
+		Settings:    NewSettingsHandler(q),
+		SeatingPlan: NewSeatingPlanHandler(q),
 	}
 }

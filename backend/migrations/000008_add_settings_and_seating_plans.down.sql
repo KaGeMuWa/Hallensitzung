@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS seating_plans;
+DROP TABLE IF EXISTS settings;

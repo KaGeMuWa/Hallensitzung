@@ -1,8 +1,8 @@
-# Platzhalter — Design Document
+# Hallensitzung KaGeMuWa — Design Document
 
 ## Overview
 
-Platzhalter is a seating plan management platform for event organizers. It enables 2–3 admins/moderators to collaboratively design floor plans, assign guests to seats, manage groups, and export seating lists as PDF. There is no public-facing or guest-access role — the platform is exclusively for internal planning.
+Hallensitzung KaGeMuWa is a seating plan management platform for event organizers. It enables 2–3 admins/moderators to collaboratively design floor plans, assign guests to seats, manage groups, and export seating lists as PDF. There is no public-facing or guest-access role — the platform is exclusively for internal planning.
 
 ## Architecture
 

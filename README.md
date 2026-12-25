@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="frontend/public/next.svg" alt="Platzhalter" width="48" height="48" />
+  <img src="frontend/public/next.svg" alt="Hallensitzung KaGeMuWa" width="48" height="48" />
 </p>
 
-<h1 align="center">Platzhalter</h1>
+<h1 align="center">Hallensitzung KaGeMuWa</h1>
 
 <p align="center">
   <strong>Collaborative seating plan management for event organizers.</strong>
@@ -26,7 +26,7 @@
 
 ---
 
-Platzhalter is a real-time, multi-user seating plan editor built for weddings, conferences, and corporate events. Design your floor plan on a canvas, organize guests into groups, drag them to seats, and export the final plan as a PDF.
+Hallensitzung KaGeMuWa is a real-time, multi-user seating plan editor built for weddings, conferences, and corporate events. Design your floor plan on a canvas, organize guests into groups, drag them to seats, and export the final plan as a PDF.
 
 
 

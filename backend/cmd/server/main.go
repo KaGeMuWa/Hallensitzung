@@ -42,7 +42,7 @@ func main() {
 	}
 
 	app := fiber.New(fiber.Config{
-		AppName:      "Platzhalter API",
+		AppName:      "Hallensitzung KaGeMuWa API",
 		ErrorHandler: errorHandler,
 	})
 
@@ -80,6 +80,16 @@ func main() {
 	v1.Delete("/persons/:id", h.Person.Delete)
 	v1.Post("/persons/swap", h.Person.Swap)
 	v1.Post("/persons/bulk-assign", h.Person.BulkAssign)
+
+	// Settings and seating plans: everyone reads them, admins change them
+	requireAdmin := middleware.RequireRole("admin")
+	v1.Get("/settings", h.Settings.Get)
+	v1.Put("/settings", requireAdmin, h.Settings.Update)
+	v1.Get("/seating-plans", h.SeatingPlan.List)
+	v1.Post("/seating-plans", requireAdmin, h.SeatingPlan.Create)
+	v1.Get("/seating-plans/:id", h.SeatingPlan.Get)
+	v1.Put("/seating-plans/:id", requireAdmin, h.SeatingPlan.Update)
+	v1.Delete("/seating-plans/:id", requireAdmin, h.SeatingPlan.Delete)
 
 	// SSE for real-time updates
 	v1.Get("/events/:id/stream", h.SSE.Stream)

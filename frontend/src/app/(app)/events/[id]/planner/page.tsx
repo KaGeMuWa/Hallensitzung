@@ -50,12 +50,16 @@ import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
 import { computeSeatsForTable, getTotalSeatCount, generateId, DEFAULT_TABLE_WIDTH, DEFAULT_TABLE_HEIGHT } from "@/lib/floorplan"
 import { migrateLayout } from "@/lib/floorplan"
+import { withTableSize } from "@/lib/floorplan/plan"
+import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import type {
   Person,
   FloorPlan,
   FloorPlanTable,
   FloorPlanLayout,
   ComputedSeat,
+  SeatingPlan,
+  Settings,
 } from "@/lib/types"
 
 // ── Drag data types ───────────────────────────────────────────
@@ -400,6 +404,37 @@ export default function PlannerPage() {
     )
   }
 
+  // ── Seating plan template ───────────────────────────────────
+
+  async function handleApplyPlan(plan: SeatingPlan) {
+    let settings: Settings
+    try {
+      settings = await apiFetch<Settings>("/settings")
+    } catch {
+      toast.error(te("loadFailed"))
+      return
+    }
+
+    const newTables = withTableSize(plan.layout.tables, settings)
+    await saveLayout({
+      tables: newTables,
+      width: settings.hall_length,
+      height: settings.hall_width,
+    })
+
+    // Guests keep their seat only if it also exists in the new plan
+    const seatKeys = new Set(
+      newTables.flatMap((table) =>
+        computeSeatsForTable(table).map((s) => `${table.id}:${s.seatRef}`)
+      )
+    )
+    const displaced = persons
+      .filter((p) => p.table_ref && !seatKeys.has(`${p.table_ref}:${p.seat_ref}`))
+      .map((p) => p.id)
+    if (displaced.length > 0) await parkPersons(displaced)
+    toast.success(tf("planApplied", { name: plan.name }))
+  }
+
   // ── Settings handlers ─────────────────────────────────────
 
   // Derive current seats-per-table from first table
@@ -543,7 +578,14 @@ export default function PlannerPage() {
   }
 
   if (tables.length === 0) {
-    return <TableSetup onCreateTables={handleCreateTables} tf={tf} tc={tc} />
+    return (
+      <>
+        <div className="mx-auto w-full max-w-sm px-4 pt-6">
+          <SeatingPlanPicker onApply={handleApplyPlan} />
+        </div>
+        <TableSetup onCreateTables={handleCreateTables} tf={tf} tc={tc} />
+      </>
+    )
   }
 
   const isDragging = !!activeDrag
@@ -591,6 +633,7 @@ export default function PlannerPage() {
         </div>
 
         {/* Settings panel */}
+        {settingsOpen && <SeatingPlanPicker onApply={handleApplyPlan} confirm />}
         {settingsOpen && (
           <PlannerSettings
             tableCount={tables.length}

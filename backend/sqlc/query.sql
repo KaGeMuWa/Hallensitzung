@@ -150,3 +150,40 @@ LIMIT 1;
 UPDATE persons
 SET table_ref = NULL, seat_ref = NULL, parked = TRUE, updated_at = NOW()
 WHERE id = ANY($1::uuid[]);
+
+-- ============================================================
+-- Settings queries
+-- ============================================================
+
+-- name: GetSettings :one
+SELECT * FROM settings;
+
+-- name: UpdateSettings :one
+UPDATE settings
+SET hall_length = $1, hall_width = $2,
+    table_length = $3, table_width = $4, table_count = $5,
+    chair_length = $6, chair_width = $7, chair_count = $8,
+    updated_at = NOW()
+RETURNING *;
+
+-- ============================================================
+-- Seating plan queries
+-- ============================================================
+
+-- name: ListSeatingPlans :many
+SELECT * FROM seating_plans ORDER BY name, created_at;
+
+-- name: GetSeatingPlan :one
+SELECT * FROM seating_plans WHERE id = $1;
+
+-- name: CreateSeatingPlan :one
+INSERT INTO seating_plans (name) VALUES ($1) RETURNING *;
+
+-- name: UpdateSeatingPlan :one
+UPDATE seating_plans
+SET name = $2, layout = $3, version = version + 1, updated_at = NOW()
+WHERE id = $1 AND version = $4
+RETURNING *;
+
+-- name: DeleteSeatingPlan :execrows
+DELETE FROM seating_plans WHERE id = $1;
