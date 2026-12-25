@@ -295,7 +295,7 @@ export default function GuestsPage() {
                     </Badge>
                   )}
                   {isSeated ? (
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-300 text-[10px]">
+                    <Badge className="bg-green-900 text-green-300 hover:bg-green-900 text-[10px]">
                       {t("seated")}
                     </Badge>
                   ) : (

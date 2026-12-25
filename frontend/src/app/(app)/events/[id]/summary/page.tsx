@@ -160,12 +160,12 @@ export default function SummaryPage() {
           label={t("totalGuests")}
         />
         <StatCard
-          icon={<ArmchairIcon className="size-4 text-green-600 dark:text-green-400" />}
+          icon={<ArmchairIcon className="size-4 text-green-400" />}
           value={seatedCount}
           label={t("seated")}
         />
         <StatCard
-          icon={<CircleOffIcon className="size-4 text-amber-600 dark:text-amber-400" />}
+          icon={<CircleOffIcon className="size-4 text-amber-400" />}
           value={unassignedPersons.length}
           label={t("notSeated")}
         />

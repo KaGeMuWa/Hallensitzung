@@ -48,7 +48,7 @@ func JWTAuth(jwtSecret string, jwksURL string) fiber.Handler {
 			tokenStr = strings.TrimPrefix(auth, "Bearer ")
 			if tokenStr == auth {
 				return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-					"error": "invalid authorization format",
+					"error": "Ungültiges Authentifizierungsformat",
 					"code":  "UNAUTHORIZED",
 				})
 			}
@@ -57,7 +57,7 @@ func JWTAuth(jwtSecret string, jwksURL string) fiber.Handler {
 			tokenStr = t
 		} else {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "missing authorization header",
+				"error": "Nicht angemeldet",
 				"code":  "UNAUTHORIZED",
 			})
 		}
@@ -78,7 +78,7 @@ func JWTAuth(jwtSecret string, jwksURL string) fiber.Handler {
 
 		if err != nil || !token.Valid {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "invalid or expired token",
+				"error": "Sitzung ungültig oder abgelaufen",
 				"code":  "UNAUTHORIZED",
 			})
 		}
@@ -96,7 +96,7 @@ func RequireRole(roles ...string) fiber.Handler {
 		role, ok := c.Locals(string(RoleKey)).(string)
 		if !ok || role == "" {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"error": "no role found in token",
+				"error": "Keine Rolle im Token gefunden",
 				"code":  "FORBIDDEN",
 			})
 		}
@@ -108,7 +108,7 @@ func RequireRole(roles ...string) fiber.Handler {
 		}
 
 		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"error": "insufficient permissions",
+			"error": "Keine Berechtigung",
 			"code":  "FORBIDDEN",
 		})
 	}

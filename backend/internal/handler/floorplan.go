@@ -41,7 +41,7 @@ func (h *FloorPlanHandler) Get(c *fiber.Ctx) error {
 	eventID, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -53,7 +53,7 @@ func (h *FloorPlanHandler) Get(c *fiber.Ctx) error {
 	fp, err := h.q.GetFloorPlan(c.Context(), eventID)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "floor plan not found",
+			"error": "Tischplan nicht gefunden",
 			"code":  "NOT_FOUND",
 		})
 	}
@@ -69,7 +69,7 @@ func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
 	eventID, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid event ID",
+			"error": "Ungültige Veranstaltungs-ID",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -81,14 +81,14 @@ func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
 	var req updateFloorPlanRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid request body",
+			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
 	}
 
 	if len(req.Layout) == 0 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "layout is required",
+			"error": "Layout darf nicht leer sein",
 			"code":  "BAD_REQUEST",
 		})
 	}
@@ -98,7 +98,7 @@ func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
 		current, err := h.q.GetFloorPlan(c.Context(), eventID)
 		if err == nil && current.Version != req.Version {
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-				"error":           "floor plan was updated by another user",
+				"error":           "Der Tischplan wurde von einem anderen Benutzer geändert",
 				"code":            "VERSION_CONFLICT",
 				"current_version": current.Version,
 			})
@@ -111,7 +111,7 @@ func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "failed to update floor plan",
+			"error": "Tischplan konnte nicht gespeichert werden",
 			"code":  "INTERNAL_ERROR",
 		})
 	}
