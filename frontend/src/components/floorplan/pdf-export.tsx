@@ -43,7 +43,9 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: BRAND_RED,
     fontFamily: "Helvetica-Bold",
-    letterSpacing: 2,
+    letterSpacing: 1,
+    flexShrink: 0,
+    marginLeft: 16,
   },
   section: {
     marginBottom: 16,
@@ -168,7 +170,7 @@ function SeatingPlanDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.title}>{event.name}</Text>
             {event.event_date && (
               <Text style={styles.subtitle}>
