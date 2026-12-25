@@ -20,6 +20,7 @@ import type { Event } from "@/lib/types"
 export default function EventsPage() {
   const t = useTranslations("events")
   const tc = useTranslations("common")
+  const te = useTranslations("errors")
   const locale = useLocale()
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
@@ -31,9 +32,9 @@ export default function EventsPage() {
     setLoading(true)
     apiFetch<Event[]>("/events")
       .then(setEvents)
-      .catch(() => setError("Failed to load events"))
+      .catch(() => setError(te("loadFailed")))
       .finally(() => setLoading(false))
-  }, [])
+  }, [te])
 
   useEffect(() => {
     fetchEvents()
@@ -86,7 +87,7 @@ export default function EventsPage() {
               <p className="font-medium text-destructive">{error}</p>
             </div>
             <Button variant="outline" onClick={fetchEvents}>
-              {t("retry") ?? "Retry"}
+              {tc("retry")}
             </Button>
           </CardContent>
         </Card>
