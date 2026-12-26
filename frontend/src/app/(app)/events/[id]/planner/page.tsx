@@ -17,9 +17,7 @@ import {
   UserPlusIcon,
   ChevronUpIcon,
   WandSparklesIcon,
-  PlusIcon,
-  MinusIcon,
-  SlidersHorizontalIcon,
+  ArmchairIcon,
 } from "lucide-react"
 import {
   DndContext,
@@ -44,13 +42,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
-import { computeSeatsForTable, getTotalSeatCount, generateId, DEFAULT_TABLE_WIDTH, DEFAULT_TABLE_HEIGHT } from "@/lib/floorplan"
+import { computeSeatsForTable, getTotalSeatCount } from "@/lib/floorplan"
 import { migrateLayout } from "@/lib/floorplan"
-import { withTableSize } from "@/lib/floorplan/plan"
 import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import type {
   Person,
@@ -59,8 +54,6 @@ import type {
   FloorPlanLayout,
   ComputedSeat,
   EdgeId,
-  SeatingPlan,
-  Settings,
 } from "@/lib/types"
 
 // ── Drag data types ───────────────────────────────────────────
@@ -91,7 +84,7 @@ export default function PlannerPage() {
 
   const [persons, setPersons] = useState<Person[]>([])
   const [layout, setLayout] = useState<FloorPlanLayout | null>(null)
-  const [floorplanVersion, setFloorplanVersion] = useState(0)
+  const [seatingPlan, setSeatingPlan] = useState<FloorPlan["seating_plan"]>(null)
   const [loading, setLoading] = useState(true)
 
   // Drag state
@@ -118,8 +111,8 @@ export default function PlannerPage() {
   // Auto-place state
   const [autoPlacing, setAutoPlacing] = useState(false)
 
-  // Settings panel
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  // Seating plan picker
+  const [planOpen, setPlanOpen] = useState(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -135,7 +128,7 @@ export default function PlannerPage() {
       .then(([p, fp]) => {
         setPersons(p ?? [])
         if (fp) {
-          setFloorplanVersion(fp.version)
+          setSeatingPlan(fp.seating_plan)
           if (fp.layout) {
             setLayout(migrateLayout(fp.layout as any))
           }
@@ -317,210 +310,6 @@ export default function PlannerPage() {
     setAutoPlacing(false)
   }
 
-  // ── Table generation ────────────────────────────────────────
-
-  async function saveLayout(newLayout: FloorPlanLayout) {
-    try {
-      const fp = await apiFetch<FloorPlan>(`/events/${params.id}/floorplan`, {
-        method: "PUT",
-        body: JSON.stringify({ layout: newLayout, version: floorplanVersion }),
-      })
-      setLayout(newLayout)
-      setFloorplanVersion(fp.version)
-    } catch (err: any) {
-      toast.error(err.message ?? te("saveFailed"))
-      throw err
-    }
-  }
-
-  function generateTables(count: number, seatsPerTable: number, startIndex: number): FloorPlanTable[] {
-    const topSeats = Math.ceil(seatsPerTable / 2)
-    const bottomSeats = Math.floor(seatsPerTable / 2)
-    const cols = Math.min(count, 4)
-    const newTables: FloorPlanTable[] = []
-
-    for (let i = 0; i < count; i++) {
-      const row = Math.floor(i / cols)
-      const col = i % cols
-      newTables.push({
-        id: `table-${generateId()}`,
-        label: `Tisch ${startIndex + i + 1}`,
-        x: 200 + col * 450,
-        y: 200 + row * 300,
-        width: DEFAULT_TABLE_WIDTH,
-        height: DEFAULT_TABLE_HEIGHT,
-        rotation: 0,
-        edges: {
-          top: { seatCount: topSeats },
-          right: { seatCount: 0 },
-          bottom: { seatCount: bottomSeats },
-          left: { seatCount: 0 },
-        },
-      })
-    }
-    return newTables
-  }
-
-  async function handleCreateTables(count: number, seatsPerTable: number) {
-    const newTables = generateTables(count, seatsPerTable, 0)
-    const newLayout: FloorPlanLayout = {
-      tables: newTables,
-      width: 2000,
-      height: 1500,
-    }
-    await saveLayout(newLayout)
-  }
-
-  async function handleAddTable() {
-    const currentTables = layout?.tables ?? []
-    const existingSeats = currentTables.length > 0
-      ? getTotalSeatCount(currentTables[currentTables.length - 1])
-      : 8
-    const topSeats = Math.ceil(existingSeats / 2)
-    const bottomSeats = Math.floor(existingSeats / 2)
-    const newTables = generateTables(1, topSeats + bottomSeats, currentTables.length)
-    const newLayout: FloorPlanLayout = {
-      ...layout!,
-      tables: [...currentTables, ...newTables],
-    }
-    await saveLayout(newLayout)
-  }
-
-  // ── Park multiple persons helper ────────────────────────────
-
-  async function parkPersons(personIds: string[]) {
-    for (const pid of personIds) {
-      try {
-        await apiFetch(`/persons/${pid}/park`, { method: "PUT" })
-      } catch {
-        // continue parking remaining
-      }
-    }
-    setPersons((prev) =>
-      prev.map((p) =>
-        personIds.includes(p.id)
-          ? { ...p, table_ref: null, seat_ref: null, parked: true }
-          : p
-      )
-    )
-  }
-
-  // ── Seating plan template ───────────────────────────────────
-
-  async function handleApplyPlan(plan: SeatingPlan) {
-    let settings: Settings
-    try {
-      settings = await apiFetch<Settings>("/settings")
-    } catch {
-      toast.error(te("loadFailed"))
-      return
-    }
-
-    const newTables = withTableSize(plan.layout.tables, settings)
-    await saveLayout({
-      tables: newTables,
-      music: plan.layout.music ?? null,
-      width: settings.hall_length,
-      height: settings.hall_width,
-    })
-
-    // Guests keep their seat only if it also exists in the new plan
-    const seatKeys = new Set(
-      newTables.flatMap((table) =>
-        computeSeatsForTable(table).map((s) => `${table.id}:${s.seatRef}`)
-      )
-    )
-    const displaced = persons
-      .filter((p) => p.table_ref && !seatKeys.has(`${p.table_ref}:${p.seat_ref}`))
-      .map((p) => p.id)
-    if (displaced.length > 0) await parkPersons(displaced)
-    toast.success(tf("planApplied", { name: plan.name }))
-  }
-
-  // ── Settings handlers ─────────────────────────────────────
-
-  // Derive current seats-per-table from first table
-  const currentSeatsPerTable = useMemo(() => {
-    if (tables.length === 0) return 8
-    return getTotalSeatCount(tables[0])
-  }, [tables])
-
-  async function handleSetTableCount(newCount: number) {
-    const currentCount = tables.length
-    if (newCount === currentCount || newCount < 1 || newCount > 50) return
-
-    if (newCount > currentCount) {
-      // Add tables
-      const toAdd = newCount - currentCount
-      const newTables = generateTables(toAdd, currentSeatsPerTable, currentCount)
-      const newLayout: FloorPlanLayout = {
-        ...layout!,
-        tables: [...tables, ...newTables],
-      }
-      await saveLayout(newLayout)
-    } else {
-      // Remove tables from the end
-      const removedTables = tables.slice(newCount)
-      const removedTableIds = new Set(removedTables.map((t) => t.id))
-
-      // Find persons seated at removed tables
-      const displacedPersonIds = persons
-        .filter((p) => p.table_ref && removedTableIds.has(p.table_ref))
-        .map((p) => p.id)
-
-      if (displacedPersonIds.length > 0) {
-        await parkPersons(displacedPersonIds)
-      }
-
-      const newLayout: FloorPlanLayout = {
-        ...layout!,
-        tables: tables.slice(0, newCount),
-      }
-      await saveLayout(newLayout)
-    }
-  }
-
-  async function handleSetSeatsPerTable(newSeats: number) {
-    if (newSeats < 2 || newSeats > 20 || newSeats === currentSeatsPerTable) return
-
-    const topSeats = Math.ceil(newSeats / 2)
-    const bottomSeats = Math.floor(newSeats / 2)
-
-    // Find persons who will lose their seats
-    const displacedPersonIds: string[] = []
-    for (const table of tables) {
-      const newSeatRefs = new Set<string>()
-      for (let i = 0; i < topSeats; i++) newSeatRefs.add(`top-${i}`)
-      for (let i = 0; i < bottomSeats; i++) newSeatRefs.add(`bottom-${i}`)
-
-      for (const p of persons) {
-        if (p.table_ref === table.id && p.seat_ref && !newSeatRefs.has(p.seat_ref)) {
-          displacedPersonIds.push(p.id)
-        }
-      }
-    }
-
-    if (displacedPersonIds.length > 0) {
-      await parkPersons(displacedPersonIds)
-    }
-
-    const updatedTables = tables.map((table) => ({
-      ...table,
-      edges: {
-        top: { seatCount: topSeats },
-        right: { seatCount: 0 },
-        bottom: { seatCount: bottomSeats },
-        left: { seatCount: 0 },
-      },
-    }))
-
-    const newLayout: FloorPlanLayout = {
-      ...layout!,
-      tables: updatedTables,
-    }
-    await saveLayout(newLayout)
-  }
-
   // ── Click handlers (fallback for non-drag) ──────────────────
 
   function handleSeatClick(table: FloorPlanTable, seat: ComputedSeat) {
@@ -581,12 +370,9 @@ export default function PlannerPage() {
 
   if (tables.length === 0) {
     return (
-      <>
-        <div className="mx-auto w-full max-w-sm px-4 pt-6">
-          <SeatingPlanPicker onApply={handleApplyPlan} />
-        </div>
-        <TableSetup onCreateTables={handleCreateTables} tf={tf} tc={tc} />
-      </>
+      <div className="mx-auto w-full max-w-sm px-4 pt-6">
+        <SeatingPlanPicker eventId={params.id} onApplied={fetchData} />
+      </div>
     )
   }
 
@@ -601,14 +387,14 @@ export default function PlannerPage() {
     >
       <div className="p-4 space-y-4" style={{ paddingBottom: panelOpen ? 200 : 80 }}>
         {/* Header stats */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">{t("seating")}</h2>
             <Badge variant="secondary" className="tabular-nums">
               {persons.length - unassigned.length}/{persons.length}
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {unassigned.length > 0 && allEmptySeats.length > 0 && (
               <Button
                 size="sm"
@@ -626,24 +412,24 @@ export default function PlannerPage() {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setSettingsOpen(!settingsOpen)}
+              aria-expanded={planOpen}
+              onClick={() => setPlanOpen(!planOpen)}
             >
-              <SlidersHorizontalIcon className="size-4" />
-              {tf("settings")}
+              <ArmchairIcon className="size-4" />
+              {tf("planLabel")}
             </Button>
           </div>
         </div>
 
-        {/* Settings panel */}
-        {settingsOpen && <SeatingPlanPicker onApply={handleApplyPlan} confirm />}
-        {settingsOpen && (
-          <PlannerSettings
-            tableCount={tables.length}
-            seatsPerTable={currentSeatsPerTable}
-            onSetTableCount={handleSetTableCount}
-            onSetSeatsPerTable={handleSetSeatsPerTable}
-            tf={tf}
-            tc={tc}
+        {planOpen && (
+          <SeatingPlanPicker
+            eventId={params.id}
+            currentPlanId={seatingPlan?.id}
+            confirm
+            onApplied={() => {
+              setPlanOpen(false)
+              fetchData()
+            }}
           />
         )}
 
@@ -1124,245 +910,6 @@ function DroppableSeat({
           {seat.label}
         </span>
       )}
-    </div>
-  )
-}
-
-// ── PlannerSettings (inline collapsible) ─────────────────────
-
-function PlannerSettings({
-  tableCount,
-  seatsPerTable,
-  onSetTableCount,
-  onSetSeatsPerTable,
-  tf,
-  tc,
-}: {
-  tableCount: number
-  seatsPerTable: number
-  onSetTableCount: (count: number) => Promise<void>
-  onSetSeatsPerTable: (seats: number) => Promise<void>
-  tf: (key: string) => string
-  tc: (key: string) => string
-}) {
-  const [updating, setUpdating] = useState(false)
-
-  async function handleTableCount(value: number) {
-    const clamped = Math.max(1, Math.min(50, value))
-    if (clamped === tableCount) return
-    setUpdating(true)
-    try {
-      await onSetTableCount(clamped)
-    } finally {
-      setUpdating(false)
-    }
-  }
-
-  async function handleSeatsPerTable(value: number) {
-    const clamped = Math.max(2, Math.min(20, value))
-    if (clamped === seatsPerTable) return
-    setUpdating(true)
-    try {
-      await onSetSeatsPerTable(clamped)
-    } finally {
-      setUpdating(false)
-    }
-  }
-
-  return (
-    <div className="rounded-xl border bg-card p-4 space-y-4">
-      <div className="space-y-2">
-        <Label>{tf("tableCount")}</Label>
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-10 shrink-0"
-            disabled={updating || tableCount <= 1}
-            onClick={() => handleTableCount(tableCount - 1)}
-          >
-            <MinusIcon className="size-4" />
-          </Button>
-          <Input
-            type="number"
-            min={1}
-            max={50}
-            value={tableCount}
-            disabled={updating}
-            onChange={(e) => handleTableCount(Number(e.target.value) || 1)}
-            className="text-center text-lg font-semibold tabular-nums"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-10 shrink-0"
-            disabled={updating || tableCount >= 50}
-            onClick={() => handleTableCount(tableCount + 1)}
-          >
-            <PlusIcon className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>{tf("seatsPerTable")}</Label>
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-10 shrink-0"
-            disabled={updating || seatsPerTable <= 2}
-            onClick={() => handleSeatsPerTable(seatsPerTable - 1)}
-          >
-            <MinusIcon className="size-4" />
-          </Button>
-          <Input
-            type="number"
-            min={2}
-            max={20}
-            value={seatsPerTable}
-            disabled={updating}
-            onChange={(e) => handleSeatsPerTable(Number(e.target.value) || 2)}
-            className="text-center text-lg font-semibold tabular-nums"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-10 shrink-0"
-            disabled={updating || seatsPerTable >= 20}
-            onClick={() => handleSeatsPerTable(seatsPerTable + 1)}
-          >
-            <PlusIcon className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="text-center text-sm text-muted-foreground">
-        {tableCount} &times; {seatsPerTable} = {tableCount * seatsPerTable} {tf("totalSeats")}
-      </div>
-    </div>
-  )
-}
-
-// ── TableSetup (empty state) ─────────────────────────────────
-
-function TableSetup({
-  onCreateTables,
-  tf,
-  tc,
-}: {
-  onCreateTables: (count: number, seatsPerTable: number) => Promise<void>
-  tf: (key: string) => string
-  tc: (key: string) => string
-}) {
-  const [tableCount, setTableCount] = useState(5)
-  const [seatsPerTable, setSeatsPerTable] = useState(8)
-  const [creating, setCreating] = useState(false)
-
-  async function handleCreate() {
-    setCreating(true)
-    try {
-      await onCreateTables(tableCount, seatsPerTable)
-    } finally {
-      setCreating(false)
-    }
-  }
-
-  return (
-    <div className="flex items-center justify-center p-4 py-16">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>{tf("title")}</CardTitle>
-          <CardDescription>{tf("description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label>{tf("tableCount")}</Label>
-            <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 shrink-0"
-                disabled={tableCount <= 1}
-                onClick={() => setTableCount((v) => Math.max(1, v - 1))}
-              >
-                <MinusIcon className="size-4" />
-              </Button>
-              <Input
-                type="number"
-                min={1}
-                max={50}
-                value={tableCount}
-                onChange={(e) => setTableCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-                className="text-center text-lg font-semibold tabular-nums"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 shrink-0"
-                disabled={tableCount >= 50}
-                onClick={() => setTableCount((v) => Math.min(50, v + 1))}
-              >
-                <PlusIcon className="size-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{tf("seatsPerTable")}</Label>
-            <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 shrink-0"
-                disabled={seatsPerTable <= 2}
-                onClick={() => setSeatsPerTable((v) => Math.max(2, v - 1))}
-              >
-                <MinusIcon className="size-4" />
-              </Button>
-              <Input
-                type="number"
-                min={2}
-                max={20}
-                value={seatsPerTable}
-                onChange={(e) => setSeatsPerTable(Math.max(2, Math.min(20, Number(e.target.value) || 2)))}
-                className="text-center text-lg font-semibold tabular-nums"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 shrink-0"
-                disabled={seatsPerTable >= 20}
-                onClick={() => setSeatsPerTable((v) => Math.min(20, v + 1))}
-              >
-                <PlusIcon className="size-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="pt-2 text-center text-sm text-muted-foreground">
-            {tableCount} &times; {seatsPerTable} = {tableCount * seatsPerTable} {tc("seats")}
-          </div>
-
-          <Button
-            className="w-full"
-            size="lg"
-            disabled={creating}
-            onClick={handleCreate}
-          >
-            {creating && <Loader2Icon className="size-4 animate-spin" />}
-            {tf("create")}
-          </Button>
-        </CardContent>
-      </Card>
     </div>
   )
 }

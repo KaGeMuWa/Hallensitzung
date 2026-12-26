@@ -35,12 +35,13 @@ type Event struct {
 }
 
 type FloorPlan struct {
-	ID        pgtype.UUID        `json:"id"`
-	EventID   pgtype.UUID        `json:"event_id"`
-	Layout    []byte             `json:"layout"`
-	Version   int32              `json:"version"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID            pgtype.UUID        `json:"id"`
+	EventID       pgtype.UUID        `json:"event_id"`
+	Layout        []byte             `json:"layout"`
+	Version       int32              `json:"version"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	SeatingPlanID pgtype.UUID        `json:"seating_plan_id"`
 }
 
 type Jwk struct {

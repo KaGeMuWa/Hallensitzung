@@ -23,7 +23,7 @@ func NewHandlers(pool *pgxpool.Pool) *Handlers {
 	return &Handlers{
 		Health:      NewHealthHandler(pool),
 		Event:       NewEventHandler(q, pool),
-		FloorPlan:   NewFloorPlanHandler(q),
+		FloorPlan:   NewFloorPlanHandler(q, pool, sse),
 		Person:      NewPersonHandler(q, pool, sse),
 		Admin:       NewAdminHandler(q),
 		SSE:         sse,

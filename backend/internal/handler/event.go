@@ -21,6 +21,8 @@ type createEventRequest struct {
 	Name        string  `json:"name"`
 	EventDate   *string `json:"event_date"`
 	Description string  `json:"description"`
+	// Only used when creating an event
+	SeatingPlanID *string `json:"seating_plan_id"`
 }
 
 func (h *EventHandler) Create(c *fiber.Ctx) error {
@@ -56,6 +58,14 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 		}
 	}
 
+	var planID pgtype.UUID
+	if req.SeatingPlanID != nil {
+		var err error
+		if planID, err = parseUUID(*req.SeatingPlanID); err != nil {
+			return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Bestuhlungsplan-ID")
+		}
+	}
+
 	userID := middleware.GetUserID(c)
 
 	// Create event and floor plan in a transaction
@@ -71,10 +81,10 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	qtx := h.q.WithTx(tx)
 
 	event, err := qtx.CreateEvent(c.Context(), queries.CreateEventParams{
-		Name:           req.Name,
-		EventDate:      eventDate,
-		Description:    &req.Description,
-		CreatedBy:      userID,
+		Name:        req.Name,
+		EventDate:   eventDate,
+		Description: &req.Description,
+		CreatedBy:   userID,
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -89,6 +99,12 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 			"error": "Tischplan konnte nicht erstellt werden",
 			"code":  "INTERNAL_ERROR",
 		})
+	}
+
+	if planID.Valid {
+		if _, _, err := applySeatingPlan(c.Context(), qtx, event.ID, planID); err != nil {
+			return applyPlanError(c, err)
+		}
 	}
 
 	if err := tx.Commit(c.Context()); err != nil {

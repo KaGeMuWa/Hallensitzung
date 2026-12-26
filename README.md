@@ -95,7 +95,7 @@ PUT    /api/v1/events/:id                Update event
 DELETE /api/v1/events/:id                Delete event
 
 GET    /api/v1/events/:id/floorplan      Get floor plan
-PUT    /api/v1/events/:id/floorplan      Update floor plan (optimistic locking)
+PUT    /api/v1/events/:id/seating-plan   Give the event the tables of a seating plan
 
 GET    /api/v1/events/:eid/persons       List guests
 POST   /api/v1/events/:eid/persons       Create guest

@@ -60,9 +60,12 @@ INSERT INTO floor_plans (event_id) VALUES ($1) RETURNING *;
 -- name: GetFloorPlan :one
 SELECT * FROM floor_plans WHERE event_id = $1;
 
--- name: UpdateFloorPlanLayout :one
+-- name: LockFloorPlan :one
+SELECT * FROM floor_plans WHERE event_id = $1 FOR UPDATE;
+
+-- name: SetFloorPlan :one
 UPDATE floor_plans
-SET layout = $2, version = version + 1, updated_at = NOW()
+SET layout = $2, seating_plan_id = $3, version = version + 1, updated_at = NOW()
 WHERE event_id = $1
 RETURNING *;
 

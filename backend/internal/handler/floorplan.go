@@ -2,17 +2,21 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jgotz/platzhalter/backend/internal/db/queries"
 )
 
 type FloorPlanHandler struct {
-	q *queries.Queries
+	q    *queries.Queries
+	pool *pgxpool.Pool
+	sse  *SSEHandler
 }
 
-func NewFloorPlanHandler(q *queries.Queries) *FloorPlanHandler {
-	return &FloorPlanHandler{q: q}
+func NewFloorPlanHandler(q *queries.Queries, pool *pgxpool.Pool, sse *SSEHandler) *FloorPlanHandler {
+	return &FloorPlanHandler{q: q, pool: pool, sse: sse}
 }
 
 // floorPlanResponse wraps the DB model so that Layout is emitted as raw JSON,
@@ -24,6 +28,13 @@ type floorPlanResponse struct {
 	Version   int32           `json:"version"`
 	CreatedAt any             `json:"created_at"`
 	UpdatedAt any             `json:"updated_at"`
+	// The plan the tables were copied from, if it still exists
+	SeatingPlan *seatingPlanRef `json:"seating_plan"`
+}
+
+type seatingPlanRef struct {
+	ID   any    `json:"id"`
+	Name string `json:"name"`
 }
 
 func toFloorPlanResponse(fp queries.FloorPlan) floorPlanResponse {
@@ -57,15 +68,25 @@ func (h *FloorPlanHandler) Get(c *fiber.Ctx) error {
 			"code":  "NOT_FOUND",
 		})
 	}
-	return c.JSON(toFloorPlanResponse(fp))
+
+	resp := toFloorPlanResponse(fp)
+	if fp.SeatingPlanID.Valid {
+		plan, err := h.q.GetSeatingPlan(c.Context(), fp.SeatingPlanID)
+		if err != nil {
+			return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Tischplan konnte nicht geladen werden")
+		}
+		resp.SeatingPlan = &seatingPlanRef{ID: plan.ID, Name: plan.Name}
+	}
+	return c.JSON(resp)
 }
 
-type updateFloorPlanRequest struct {
-	Layout  json.RawMessage `json:"layout"`
-	Version int32           `json:"version"`
+type setSeatingPlanRequest struct {
+	SeatingPlanID string `json:"seating_plan_id"`
 }
 
-func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
+// SetSeatingPlan gives the event the tables of a seating plan. This is the only
+// way to change the tables of an event, they cannot be edited individually.
+func (h *FloorPlanHandler) SetSeatingPlan(c *fiber.Ctx) error {
 	eventID, err := parseUUID(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -78,42 +99,40 @@ func (h *FloorPlanHandler) Update(c *fiber.Ctx) error {
 		return resp
 	}
 
-	var req updateFloorPlanRequest
+	var req setSeatingPlanRequest
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Ungültige Anfrage",
-			"code":  "BAD_REQUEST",
-		})
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Anfrage")
 	}
-
-	if len(req.Layout) == 0 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Layout darf nicht leer sein",
-			"code":  "BAD_REQUEST",
-		})
-	}
-
-	// Optimistic locking: check submitted version matches current DB version
-	if req.Version > 0 {
-		current, err := h.q.GetFloorPlan(c.Context(), eventID)
-		if err == nil && current.Version != req.Version {
-			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
-				"error":           "Der Tischplan wurde von einem anderen Benutzer geändert",
-				"code":            "VERSION_CONFLICT",
-				"current_version": current.Version,
-			})
-		}
-	}
-
-	fp, err := h.q.UpdateFloorPlanLayout(c.Context(), queries.UpdateFloorPlanLayoutParams{
-		EventID: eventID,
-		Layout:  []byte(req.Layout),
-	})
+	planID, err := parseUUID(req.SeatingPlanID)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Tischplan konnte nicht gespeichert werden",
-			"code":  "INTERNAL_ERROR",
-		})
+		return planError(c, fiber.StatusBadRequest, "BAD_REQUEST", "Ungültige Bestuhlungsplan-ID")
 	}
-	return c.JSON(toFloorPlanResponse(fp))
+
+	tx, err := h.pool.Begin(c.Context())
+	if err != nil {
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Interner Fehler")
+	}
+	defer tx.Rollback(c.Context())
+
+	fp, unseated, err := applySeatingPlan(c.Context(), h.q.WithTx(tx), eventID, planID)
+	if err != nil {
+		return applyPlanError(c, err)
+	}
+	if err := tx.Commit(c.Context()); err != nil {
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Interner Fehler")
+	}
+
+	h.sse.Broadcast(uuidToString(eventID), "floorplan_updated", fiber.Map{"version": fp.Version})
+	return c.JSON(fiber.Map{"unseated": unseated})
+}
+
+func applyPlanError(c *fiber.Ctx, err error) error {
+	switch {
+	case errors.Is(err, errPlanNotFound):
+		return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Bestuhlungsplan nicht gefunden")
+	case errors.Is(err, errPlanEmpty):
+		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Der Bestuhlungsplan enthält keine Tische")
+	default:
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht übernommen werden")
+	}
 }

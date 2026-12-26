@@ -16,6 +16,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { useSeatingPlans } from "@/hooks/use-seating-plans"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
 import type { Event } from "@/lib/types"
@@ -25,7 +33,14 @@ export default function NewEventPage() {
   const t = useTranslations("events")
   const tc = useTranslations("common")
   const te = useTranslations("errors")
+  const tf = useTranslations("floorplan.setup")
   const [loading, setLoading] = useState(false)
+  const { plans, error: plansFailed } = useSeatingPlans()
+  const [planId, setPlanId] = useState<string | null>(null)
+  const planItems = [
+    { value: null, label: tf("planLater") },
+    ...(plans ?? []).map((plan) => ({ value: plan.id, label: plan.name })),
+  ]
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -40,6 +55,7 @@ export default function NewEventPage() {
           name: form.get("name"),
           event_date: form.get("date") || "",
           description: form.get("description") || "",
+          seating_plan_id: planId,
         }),
       })
       toast.success(t("eventCreated"))
@@ -104,6 +120,29 @@ export default function NewEventPage() {
                 rows={3}
                 disabled={loading}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="seating-plan">{tf("planLabel")}</Label>
+              <Select
+                items={planItems}
+                value={planId}
+                onValueChange={setPlanId}
+                disabled={loading || !plans?.length}
+              >
+                <SelectTrigger id="seating-plan" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {planItems.map((item) => (
+                    <SelectItem key={item.value ?? "none"} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground">
+                {plansFailed ? te("loadFailed") : tf(plans?.length === 0 ? "noPlans" : "planHint")}
+              </p>
             </div>
             <div className="flex gap-3 pt-2">
               <Button type="submit" disabled={loading}>

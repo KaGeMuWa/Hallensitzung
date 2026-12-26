@@ -124,7 +124,7 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 
 const createFloorPlan = `-- name: CreateFloorPlan :one
 
-INSERT INTO floor_plans (event_id) VALUES ($1) RETURNING id, event_id, layout, version, created_at, updated_at
+INSERT INTO floor_plans (event_id) VALUES ($1) RETURNING id, event_id, layout, version, created_at, updated_at, seating_plan_id
 `
 
 // ============================================================
@@ -140,6 +140,7 @@ func (q *Queries) CreateFloorPlan(ctx context.Context, eventID pgtype.UUID) (Flo
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SeatingPlanID,
 	)
 	return i, err
 }
@@ -264,7 +265,7 @@ func (q *Queries) GetEvent(ctx context.Context, id pgtype.UUID) (Event, error) {
 }
 
 const getFloorPlan = `-- name: GetFloorPlan :one
-SELECT id, event_id, layout, version, created_at, updated_at FROM floor_plans WHERE event_id = $1
+SELECT id, event_id, layout, version, created_at, updated_at, seating_plan_id FROM floor_plans WHERE event_id = $1
 `
 
 func (q *Queries) GetFloorPlan(ctx context.Context, eventID pgtype.UUID) (FloorPlan, error) {
@@ -277,12 +278,13 @@ func (q *Queries) GetFloorPlan(ctx context.Context, eventID pgtype.UUID) (FloorP
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SeatingPlanID,
 	)
 	return i, err
 }
 
 const getFloorPlanWithVersion = `-- name: GetFloorPlanWithVersion :one
-SELECT id, event_id, layout, version, created_at, updated_at FROM floor_plans WHERE event_id = $1 AND version = $2
+SELECT id, event_id, layout, version, created_at, updated_at, seating_plan_id FROM floor_plans WHERE event_id = $1 AND version = $2
 `
 
 type GetFloorPlanWithVersionParams struct {
@@ -300,6 +302,7 @@ func (q *Queries) GetFloorPlanWithVersion(ctx context.Context, arg GetFloorPlanW
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SeatingPlanID,
 	)
 	return i, err
 }
@@ -696,6 +699,25 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 	return items, nil
 }
 
+const lockFloorPlan = `-- name: LockFloorPlan :one
+SELECT id, event_id, layout, version, created_at, updated_at, seating_plan_id FROM floor_plans WHERE event_id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockFloorPlan(ctx context.Context, eventID pgtype.UUID) (FloorPlan, error) {
+	row := q.db.QueryRow(ctx, lockFloorPlan, eventID)
+	var i FloorPlan
+	err := row.Scan(
+		&i.ID,
+		&i.EventID,
+		&i.Layout,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SeatingPlanID,
+	)
+	return i, err
+}
+
 const parkPerson = `-- name: ParkPerson :one
 UPDATE persons
 SET table_ref = NULL, seat_ref = NULL, parked = TRUE, updated_at = NOW()
@@ -716,6 +738,34 @@ func (q *Queries) ParkPerson(ctx context.Context, id pgtype.UUID) (Person, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+	)
+	return i, err
+}
+
+const setFloorPlan = `-- name: SetFloorPlan :one
+UPDATE floor_plans
+SET layout = $2, seating_plan_id = $3, version = version + 1, updated_at = NOW()
+WHERE event_id = $1
+RETURNING id, event_id, layout, version, created_at, updated_at, seating_plan_id
+`
+
+type SetFloorPlanParams struct {
+	EventID       pgtype.UUID `json:"event_id"`
+	Layout        []byte      `json:"layout"`
+	SeatingPlanID pgtype.UUID `json:"seating_plan_id"`
+}
+
+func (q *Queries) SetFloorPlan(ctx context.Context, arg SetFloorPlanParams) (FloorPlan, error) {
+	row := q.db.QueryRow(ctx, setFloorPlan, arg.EventID, arg.Layout, arg.SeatingPlanID)
+	var i FloorPlan
+	err := row.Scan(
+		&i.ID,
+		&i.EventID,
+		&i.Layout,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SeatingPlanID,
 	)
 	return i, err
 }
@@ -777,32 +827,6 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		&i.EventDate,
 		&i.Description,
 		&i.CreatedBy,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const updateFloorPlanLayout = `-- name: UpdateFloorPlanLayout :one
-UPDATE floor_plans
-SET layout = $2, version = version + 1, updated_at = NOW()
-WHERE event_id = $1
-RETURNING id, event_id, layout, version, created_at, updated_at
-`
-
-type UpdateFloorPlanLayoutParams struct {
-	EventID pgtype.UUID `json:"event_id"`
-	Layout  []byte      `json:"layout"`
-}
-
-func (q *Queries) UpdateFloorPlanLayout(ctx context.Context, arg UpdateFloorPlanLayoutParams) (FloorPlan, error) {
-	row := q.db.QueryRow(ctx, updateFloorPlanLayout, arg.EventID, arg.Layout)
-	var i FloorPlan
-	err := row.Scan(
-		&i.ID,
-		&i.EventID,
-		&i.Layout,
-		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
