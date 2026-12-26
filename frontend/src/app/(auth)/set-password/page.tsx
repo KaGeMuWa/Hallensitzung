@@ -64,7 +64,7 @@ export default function SetPasswordPage() {
       <Card className="w-full">
         <CardHeader className="items-center text-center">
           {success ? (
-            <CheckCircleIcon className="mb-2 size-10 text-green-400" />
+            <CheckCircleIcon className="mb-2 size-10 text-green-400 light:text-green-700" />
           ) : (
             <XCircleIcon className="mb-2 size-10 text-destructive" />
           )}

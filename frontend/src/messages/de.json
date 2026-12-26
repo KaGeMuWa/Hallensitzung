@@ -291,7 +291,11 @@
     "revokeSession": "Abmelden",
     "revokeAllSessions": "Alle anderen Sitzungen abmelden",
     "sessionRevoked": "Sitzung abgemeldet",
-    "allSessionsRevoked": "Alle anderen Sitzungen abgemeldet"
+    "allSessionsRevoked": "Alle anderen Sitzungen abgemeldet",
+    "appearanceSection": "Darstellung",
+    "appearanceDescription": "Wählen Sie das dunkle oder das helle Design. Die Einstellung gilt für dieses Gerät.",
+    "themeDark": "Dunkel",
+    "themeLight": "Hell"
   },
   "errors": {
     "loadFailed": "Fehler beim Laden",

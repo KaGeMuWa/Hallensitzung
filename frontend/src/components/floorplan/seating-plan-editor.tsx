@@ -63,7 +63,7 @@ const EDGES: EdgeId[] = ["top", "right", "bottom", "left"]
 const MAX_ZOOM = 6
 /** Selection id of the music area, table ids start with "table-" */
 const MUSIC_ID = "music"
-const MUSIC_COLOR = "#3b82f6"
+const MUSIC_COLOR = "var(--plan-music)"
 // Same limits as in the backend
 const MUSIC_MIN = 50
 const MUSIC_MAX = 2000
