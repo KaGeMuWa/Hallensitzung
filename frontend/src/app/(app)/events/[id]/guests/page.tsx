@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react"
 import { useParams } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import {
   Loader2Icon,
   PlusIcon,
   Trash2Icon,
+  MicIcon,
   PencilIcon,
   SearchIcon,
   UserIcon,
@@ -34,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useSpeechInput } from "@/hooks/use-speech-input"
 import { apiFetch } from "@/lib/api"
 import { formatTableName, MAX_GROUP_SIZE, parseGuestInput, sortPersons } from "@/lib/floorplan"
 import { toast } from "sonner"
@@ -43,6 +45,7 @@ export default function GuestsPage() {
   const t = useTranslations("guests")
   const tc = useTranslations("common")
   const te = useTranslations("errors")
+  const locale = useLocale()
   const params = useParams<{ id: string }>()
 
   const [persons, setPersons] = useState<Person[]>([])
@@ -97,6 +100,21 @@ export default function GuestsPage() {
   // ── Quick-add handler ──────────────────────────────────────
 
   const quickAdd = parseGuestInput(quickName, quickTable)
+
+  const speech = useSpeechInput({
+    lang: locale === "de" ? "de-DE" : "en-US",
+    onText: (spoken, isFinal) => {
+      if (!isFinal) {
+        setQuickName(spoken)
+        return
+      }
+      const guest = parseGuestInput(spoken.replace(/[.!?]+$/, ""), "")
+      setQuickName(guest.text)
+      // A table that was spoken wins, otherwise keep the one in the field
+      if (guest.table) setQuickTable(guest.table)
+    },
+    onError: (error) => toast.error(t(`speech.${error}`)),
+  })
 
   // Move a table typed into the name field to where it belongs
   function handleNameBlur() {
@@ -215,7 +233,7 @@ export default function GuestsPage() {
 
       {/* Quick-add form */}
       <form onSubmit={handleQuickAdd} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="flex-1 min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Label htmlFor="quick-name" className="sr-only">
             {tc("name")}
           </Label>
@@ -227,8 +245,24 @@ export default function GuestsPage() {
             onChange={(e) => setQuickName(e.target.value)}
             onBlur={handleNameBlur}
             disabled={adding}
+            readOnly={speech.listening}
             autoComplete="off"
           />
+          {speech.supported && (
+            <Button
+              type="button"
+              variant={speech.listening ? "default" : "outline"}
+              size="icon"
+              className="size-11 shrink-0 sm:size-9"
+              disabled={adding}
+              aria-pressed={speech.listening}
+              aria-label={t(speech.listening ? "speech.stop" : "speech.start")}
+              title={t(speech.listening ? "speech.stop" : "speech.start")}
+              onClick={speech.listening ? speech.stop : speech.start}
+            >
+              <MicIcon className={speech.listening ? "animate-pulse" : ""} />
+            </Button>
+          )}
         </div>
         <div className="sm:w-40">
           <Label htmlFor="quick-table" className="sr-only">
@@ -243,7 +277,7 @@ export default function GuestsPage() {
             autoComplete="off"
           />
         </div>
-        <Button type="submit" disabled={adding || !quickName.trim() || quickAdd.count > MAX_GROUP_SIZE}>
+        <Button type="submit" disabled={adding || speech.listening || !quickName.trim() || quickAdd.count > MAX_GROUP_SIZE}>
           {adding ? (
             <Loader2Icon className="animate-spin" />
           ) : (
@@ -252,7 +286,12 @@ export default function GuestsPage() {
           <span className="sm:hidden">{t("addGuest")}</span>
         </Button>
       </form>
-      {quickAdd.count > 1 && (
+      {speech.listening && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("speech.listening")}
+        </p>
+      )}
+      {!speech.listening && quickAdd.count > 1 && (
         <p
           role="status"
           className={`text-sm ${quickAdd.count > MAX_GROUP_SIZE ? "text-destructive" : "text-muted-foreground"}`}

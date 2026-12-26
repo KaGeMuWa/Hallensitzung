@@ -126,23 +126,8 @@ SELECT
 FROM persons
 WHERE event_id = $1;
 
--- name: SwapSeats :exec
-WITH person_a AS (
-    SELECT table_ref, seat_ref FROM persons WHERE persons.id = $1
-), person_b AS (
-    SELECT table_ref, seat_ref FROM persons WHERE persons.id = $2
-)
-UPDATE persons SET
-    table_ref = CASE
-        WHEN persons.id = $1 THEN (SELECT table_ref FROM person_b)
-        WHEN persons.id = $2 THEN (SELECT table_ref FROM person_a)
-    END,
-    seat_ref = CASE
-        WHEN persons.id = $1 THEN (SELECT seat_ref FROM person_b)
-        WHEN persons.id = $2 THEN (SELECT seat_ref FROM person_a)
-    END,
-    updated_at = NOW()
-WHERE persons.id IN ($1, $2);
+-- name: LockPersons :many
+SELECT * FROM persons WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE;
 
 -- name: GetPersonBySeat :one
 SELECT * FROM persons

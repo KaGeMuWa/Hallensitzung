@@ -18,6 +18,8 @@ import {
   ChevronUpIcon,
   WandSparklesIcon,
   ArmchairIcon,
+  ArrowLeftRightIcon,
+  UserMinusIcon,
 } from "lucide-react"
 import {
   DndContext,
@@ -103,6 +105,10 @@ export default function PlannerPage() {
   // Unseat dialog
   const [unseatPerson, setUnseatPerson] = useState<Person | null>(null)
   const [unseating, setUnseating] = useState(false)
+
+  // Guest dropped on a taken seat
+  const [conflict, setConflict] = useState<{ person: Person; occupant: Person } | null>(null)
+  const [resolving, setResolving] = useState(false)
 
   // Guest panel
   const [panelOpen, setPanelOpen] = useState(true)
@@ -219,8 +225,10 @@ export default function PlannerPage() {
       await assignPerson(dragData.person.id, targetTableId, targetSeatRef)
     } else if (dragData.type === "seated-person") {
       if (existingPerson) {
-        // Swap two seated persons
-        await swapPersons(dragData.person.id, existingPerson.id)
+        // Ask what should happen to the guest on that seat
+        if (existingPerson.id !== dragData.person.id) {
+          setConflict({ person: dragData.person, occupant: existingPerson })
+        }
       } else {
         // Move seated person to empty seat
         await assignPerson(dragData.person.id, targetTableId, targetSeatRef)
@@ -246,30 +254,33 @@ export default function PlannerPage() {
     }
   }
 
-  async function swapPersons(personAId: string, personBId: string) {
+  /** Move a guest to a taken seat. The other guest gets the old seat or none. */
+  async function resolveConflict(action: "swap" | "replace") {
+    if (!conflict) return
+    setResolving(true)
     try {
-      await apiFetch(`/persons/swap`, {
+      const moved = await apiFetch<Person[]>(`/persons/${action}`, {
         method: "POST",
-        body: JSON.stringify({ person_a_id: personAId, person_b_id: personBId }),
+        body: JSON.stringify({
+          person_a_id: conflict.person.id,
+          person_b_id: conflict.occupant.id,
+        }),
       })
-      // Swap locally
-      setPersons((prev) => {
-        const a = prev.find((p) => p.id === personAId)
-        const b = prev.find((p) => p.id === personBId)
-        if (!a || !b) return prev
-        return prev.map((p) => {
-          if (p.id === personAId) {
-            return { ...p, table_ref: b.table_ref, seat_ref: b.seat_ref }
-          }
-          if (p.id === personBId) {
-            return { ...p, table_ref: a.table_ref, seat_ref: a.seat_ref }
-          }
-          return p
-        })
-      })
-    } catch (err: any) {
-      toast.error(err.message ?? te("placeFailed"))
+      setPersons((prev) => prev.map((p) => moved.find((m) => m.id === p.id) ?? p))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : te("placeFailed"))
+      // Someone else may have changed the seats in the meantime
+      fetchData()
+    } finally {
+      setResolving(false)
+      setConflict(null)
     }
+  }
+
+  function seatName(person: Person) {
+    const table = tables.find((tb) => tb.id === person.table_ref)
+    const seat = table && computeSeatsForTable(table).find((s) => s.seatRef === person.seat_ref)
+    return tp("seatName", { table: table?.label ?? "?", seat: seat?.label ?? "?" })
   }
 
   // ── Auto-place all unassigned guests ─────────────────────────
@@ -593,6 +604,56 @@ export default function PlannerPage() {
               </div>
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Seat taken dialog */}
+      <Dialog
+        open={!!conflict}
+        onOpenChange={(open) => !open && !resolving && setConflict(null)}
+      >
+        <DialogContent>
+          {conflict && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{tp("conflictTitle")}</DialogTitle>
+                <DialogDescription>
+                  {tp("conflictDescription", {
+                    occupant: conflict.occupant.name,
+                    seat: seatName(conflict.occupant),
+                    person: conflict.person.name,
+                  })}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex flex-col gap-2">
+                <Button
+                  className="h-auto min-h-11 whitespace-normal"
+                  disabled={resolving}
+                  onClick={() => resolveConflict("swap")}
+                >
+                  <ArrowLeftRightIcon />
+                  {tp("conflictSwap")}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-auto min-h-11 whitespace-normal"
+                  disabled={resolving}
+                  onClick={() => resolveConflict("replace")}
+                >
+                  <UserMinusIcon />
+                  {tp("conflictReplace", { occupant: conflict.occupant.name })}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="min-h-11"
+                  disabled={resolving}
+                  onClick={() => setConflict(null)}
+                >
+                  {tc("cancel")}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
