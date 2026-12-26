@@ -38,6 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { MusicShape } from "@/components/floorplan/music-shape"
 import { HallPlan } from "@/components/floorplan/hall-plan"
 import { TableShape } from "@/components/floorplan/table-shape"
 import { apiFetch } from "@/lib/api"
@@ -63,7 +64,6 @@ const EDGES: EdgeId[] = ["top", "right", "bottom", "left"]
 const MAX_ZOOM = 6
 /** Selection id of the music area, table ids start with "table-" */
 const MUSIC_ID = "music"
-const MUSIC_COLOR = "var(--plan-music)"
 // Same limits as in the backend
 const MUSIC_MIN = 50
 const MUSIC_MAX = 2000
@@ -478,47 +478,6 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
 }
 
 // ── Music area ────────────────────────────────────────────────
-
-function MusicShape({
-  music,
-  label,
-  selected,
-  problem,
-}: {
-  music: FloorPlanRect
-  label: string
-  selected: boolean
-  problem: boolean
-}) {
-  const color = problem ? "var(--destructive)" : MUSIC_COLOR
-  const { x, y, width, height, rotation } = music
-  return (
-    <>
-      <rect
-        x={x - width / 2}
-        y={y - height / 2}
-        width={width}
-        height={height}
-        transform={`rotate(${rotation} ${x} ${y})`}
-        fill={color}
-        fillOpacity={selected ? 0.45 : 0.2}
-        stroke={color}
-        strokeWidth={selected ? 8 : 4}
-      />
-      <text
-        x={x}
-        y={y}
-        fontSize={36}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="var(--foreground)"
-        pointerEvents="none"
-      >
-        {label}
-      </text>
-    </>
-  )
-}
 
 function MusicPanel({
   music,

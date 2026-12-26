@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Tablets and computers, but not phones, not even in landscape. */
+@custom-variant large-screen (@media (min-width: 768px) and (min-height: 500px));
 /* For colors without a token. The app is dark unless data-theme says otherwise. */
 @custom-variant light (&:is([data-theme="light"] *));
 

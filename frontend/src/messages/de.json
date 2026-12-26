@@ -32,7 +32,8 @@
     "guests": "Gäste",
     "planner": "Planer",
     "summary": "Übersicht",
-    "title": "Sitzplan Hallensitzung"
+    "title": "Sitzplan Hallensitzung",
+    "hall": "Hallenplan"
   },
   "floorplan": {
     "toolbar": {
@@ -482,5 +483,14 @@
     "freeSeats": "Freie Plätze",
     "placeAll": "Alle platzieren",
     "placeAllShort": "Alle"
+  },
+  "hallView": {
+    "title": "Hallenplan",
+    "tooSmall": "Der Hallenplan ist für PC, Laptop und Tablet gedacht. Auf diesem Bildschirm wäre er zu unübersichtlich.",
+    "toPlanner": "Zum Planer",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "seat": "{table}, Platz {seat}: {guest}",
+    "free": "frei"
   }
 }
