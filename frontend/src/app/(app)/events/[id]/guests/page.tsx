@@ -35,7 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { apiFetch } from "@/lib/api"
-import { formatTableName } from "@/lib/floorplan"
+import { formatTableName, splitGuestInput } from "@/lib/floorplan"
 import { toast } from "sonner"
 import type { Person } from "@/lib/types"
 
@@ -96,9 +96,23 @@ export default function GuestsPage() {
 
   // ── Quick-add handler ──────────────────────────────────────
 
+  /** Name and table, with a table typed into the name field moved to where it belongs. */
+  function readQuickAdd() {
+    const table = quickTable.trim()
+    const split = table ? null : splitGuestInput(quickName)
+    return split ?? { name: quickName.trim(), table }
+  }
+
+  function handleNameBlur() {
+    const { name, table } = readQuickAdd()
+    if (table === quickTable.trim()) return
+    setQuickName(name)
+    setQuickTable(table)
+  }
+
   async function handleQuickAdd(e: React.FormEvent) {
     e.preventDefault()
-    const name = quickName.trim()
+    const { name, table } = readQuickAdd()
     if (!name) return
 
     setAdding(true)
@@ -109,14 +123,16 @@ export default function GuestsPage() {
           method: "POST",
           body: JSON.stringify({
             name,
-            booked_table: quickTable.trim() || null,
+            booked_table: table || null,
           }),
         }
       )
       setPersons((prev) => [...prev, created])
       setQuickName("")
       setQuickTable("")
-      toast.success(t("guestAdded"))
+      toast.success(t("guestAdded"), {
+        description: [created.name, created.booked_table].filter(Boolean).join(" · "),
+      })
       nameInputRef.current?.focus()
     } catch (err: any) {
       toast.error(err.message ?? te("createFailed"))
@@ -209,6 +225,7 @@ export default function GuestsPage() {
             placeholder={t("namePlaceholder")}
             value={quickName}
             onChange={(e) => setQuickName(e.target.value)}
+            onBlur={handleNameBlur}
             disabled={adding}
             autoComplete="off"
           />

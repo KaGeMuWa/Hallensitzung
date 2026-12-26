@@ -11,6 +11,34 @@ export function formatTableName(name: string): string {
   return match ? `Tisch ${match[1]}` : trimmed
 }
 
+// No lookbehind here, older iPhones cannot parse it
+const TABLE_IN_TEXT =
+  /(^|[^\p{L}\d])(?:a[mn]\s+)?(?:tisch|table|t)\.?\s*(?:nr\.?|no\.?|#)?\s*0*(\d{1,4})(?![\p{L}\d])/iu
+const NUMBER_IN_TEXT = /(^|[^\p{L}\d])(?:nr\.?\s*|#\s*)?0*(\d{1,4})(?![\p{L}\d])/giu
+
+/**
+ * Find a table typed along with a guest's name, as in "Max Mustermann, Tisch 5"
+ * or "Max Mustermann 5". Returns null if there is none, if several numbers make
+ * it ambiguous, or if no name would be left.
+ */
+export function splitGuestInput(input: string): { name: string; table: string } | null {
+  let match = input.match(TABLE_IN_TEXT)
+  if (!match) {
+    const numbers = [...input.matchAll(NUMBER_IN_TEXT)]
+    if (numbers.length !== 1) return null
+    match = numbers[0]
+  }
+
+  const start = match.index ?? 0
+  const name = `${input.slice(0, start)}${match[1]} ${input.slice(start + match[0].length)}`
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,;])/g, "$1")
+    .replace(/^[\s,;:/|–.-]+|[\s,;:/|–-]+$/g, "")
+  if (!/\p{L}{2}/u.test(name)) return null
+  return { name, table: `Tisch ${match[2]}` }
+}
+
 /** Key to compare table names regardless of notation and case. */
 function tableKey(name: string): string {
   return formatTableName(name).toLowerCase()
