@@ -12,6 +12,8 @@ export interface FloorPlan {
   id: string
   event_id: string
   layout: FloorPlanLayout
+  /** The plan the tables were copied from, if it still exists */
+  seating_plan: Pick<SeatingPlan, "id" | "name"> | null
   version: number
   updated_at: string
 }

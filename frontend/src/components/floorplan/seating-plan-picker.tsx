@@ -1,8 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
+import { toast } from "sonner"
 import { ArmchairIcon, Loader2Icon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -16,42 +19,53 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { apiFetch } from "@/lib/api"
+import { useSession } from "@/lib/auth"
 import { getTotalSeatCount } from "@/lib/floorplan"
+import { useSeatingPlans } from "@/hooks/use-seating-plans"
 import type { SeatingPlan } from "@/lib/types"
 
 interface SeatingPlanPickerProps {
-  onApply: (plan: SeatingPlan) => Promise<void>
+  eventId: string
+  /** The plan the event uses now. */
+  currentPlanId?: string
   /** Ask before replacing tables that already exist. */
   confirm?: boolean
+  onApplied: () => void
 }
 
-/** Lists the saved seating plans of the settings. Renders nothing if there are none. */
-export function SeatingPlanPicker({ onApply, confirm = false }: SeatingPlanPickerProps) {
+/** Lets the user choose which saved seating plan the event uses. */
+export function SeatingPlanPicker({
+  eventId,
+  currentPlanId,
+  confirm = false,
+  onApplied,
+}: SeatingPlanPickerProps) {
   const t = useTranslations("floorplan.setup")
   const ts = useTranslations("settings")
   const tc = useTranslations("common")
-  const [plans, setPlans] = useState<SeatingPlan[]>([])
+  const te = useTranslations("errors")
+  const { data: session } = useSession()
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "admin"
+  const { plans, error } = useSeatingPlans()
   const [pending, setPending] = useState<SeatingPlan | null>(null)
   const [applying, setApplying] = useState<string | null>(null)
-
-  useEffect(() => {
-    apiFetch<SeatingPlan[]>("/seating-plans")
-      .then((all) => setPlans(all.filter((p) => p.layout.tables.length > 0)))
-      .catch(() => setPlans([]))
-  }, [])
 
   async function apply(plan: SeatingPlan) {
     setApplying(plan.id)
     try {
-      await onApply(plan)
-    } catch {
-      // the page already showed the error
+      const { unseated } = await apiFetch<{ unseated: number }>(
+        `/events/${eventId}/seating-plan`,
+        { method: "PUT", body: JSON.stringify({ seating_plan_id: plan.id }) }
+      )
+      toast.success(t("planApplied", { name: plan.name }))
+      if (unseated > 0) toast.warning(t("planUnseated", { count: unseated }))
+      onApplied()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : te("saveFailed"))
     } finally {
       setApplying(null)
     }
   }
-
-  if (plans.length === 0) return null
 
   return (
     <Card>
@@ -60,7 +74,21 @@ export function SeatingPlanPicker({ onApply, confirm = false }: SeatingPlanPicke
         <CardDescription>{t("planDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        {plans.map((plan) => (
+        {error && <p className="text-sm text-destructive">{te("loadFailed")}</p>}
+        {!plans && !error && <Loader2Icon className="mx-auto animate-spin text-muted-foreground" />}
+        {plans?.length === 0 && (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {t(isAdmin ? "noPlansAdmin" : "noPlans")}
+            </p>
+            {isAdmin && (
+              <Button variant="outline" render={<Link href="/settings" />}>
+                {t("openSettings")}
+              </Button>
+            )}
+          </>
+        )}
+        {plans?.map((plan) => (
           <Button
             key={plan.id}
             variant="outline"
@@ -69,7 +97,7 @@ export function SeatingPlanPicker({ onApply, confirm = false }: SeatingPlanPicke
             onClick={() => (confirm ? setPending(plan) : apply(plan))}
           >
             {applying === plan.id ? <Loader2Icon className="animate-spin" /> : <ArmchairIcon />}
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{plan.name}</span>
               <span className="block text-xs text-muted-foreground">
                 {ts("planSummary", {
@@ -78,6 +106,7 @@ export function SeatingPlanPicker({ onApply, confirm = false }: SeatingPlanPicke
                 })}
               </span>
             </span>
+            {plan.id === currentPlanId && <Badge variant="secondary">{t("planCurrent")}</Badge>}
           </Button>
         ))}
       </CardContent>

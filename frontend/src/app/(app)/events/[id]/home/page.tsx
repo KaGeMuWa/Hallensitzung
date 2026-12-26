@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { useTranslations, useLocale } from "next-intl"
 import {
+  ArmchairIcon,
   ArrowLeftIcon,
   Loader2Icon,
   PencilIcon,
@@ -38,10 +39,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import { apiFetch } from "@/lib/api"
 import { useSession } from "@/lib/auth"
 import { toast } from "sonner"
-import type { Event, Person } from "@/lib/types"
+import type { Event, FloorPlan, Person } from "@/lib/types"
 
 export default function HomePage() {
   const params = useParams<{ id: string }>()
@@ -50,11 +52,14 @@ export default function HomePage() {
   const t = useTranslations("events")
   const tc = useTranslations("common")
   const te = useTranslations("errors")
+  const tf = useTranslations("floorplan.setup")
   const { data: session } = useSession()
   const isAdmin = (session?.user as any)?.role === "admin"
 
   const [event, setEvent] = useState<Event | null>(null)
   const [persons, setPersons] = useState<Person[]>([])
+  const [floorPlan, setFloorPlan] = useState<FloorPlan | null>(null)
+  const [planOpen, setPlanOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
   // Edit dialog state
@@ -73,10 +78,12 @@ export default function HomePage() {
     Promise.all([
       apiFetch<Event>(`/events/${params.id}`),
       apiFetch<Person[]>(`/events/${params.id}/persons`),
+      apiFetch<FloorPlan>(`/events/${params.id}/floorplan`),
     ])
-      .then(([ev, p]) => {
+      .then(([ev, p, fp]) => {
         setEvent(ev)
         setPersons(p ?? [])
+        setFloorPlan(fp)
       })
       .catch(() => {
         toast.error(te("eventLoadFailed"))
@@ -88,6 +95,7 @@ export default function HomePage() {
     fetchData()
   }, [fetchData])
 
+  const tableCount = floorPlan?.layout?.tables?.length ?? 0
   const totalGuests = persons.length
   const seatedCount = persons.filter(
     (p) => p.table_ref && p.seat_ref
@@ -253,6 +261,38 @@ export default function HomePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Seating plan */}
+      <Card>
+        <CardContent className="flex items-center gap-3">
+          <ArmchairIcon className="size-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{tf("planLabel")}</p>
+            <p className="truncate font-medium">
+              {floorPlan?.seating_plan?.name ??
+                (tableCount > 0 ? tf("planUnknown", { count: tableCount }) : tf("planNone"))}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            aria-expanded={planOpen}
+            onClick={() => setPlanOpen(!planOpen)}
+          >
+            {planOpen ? tc("cancel") : tf(tableCount > 0 ? "planChange" : "planChoose")}
+          </Button>
+        </CardContent>
+      </Card>
+      {planOpen && (
+        <SeatingPlanPicker
+          eventId={params.id}
+          currentPlanId={floorPlan?.seating_plan?.id}
+          confirm={tableCount > 0}
+          onApplied={() => {
+            setPlanOpen(false)
+            fetchData()
+          }}
+        />
+      )}
 
       {/* CTA Button */}
       <Button

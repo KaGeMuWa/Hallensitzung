@@ -69,7 +69,7 @@ func main() {
 
 	// Floor plans
 	v1.Get("/events/:id/floorplan", h.FloorPlan.Get)
-	v1.Put("/events/:id/floorplan", h.FloorPlan.Update)
+	v1.Put("/events/:id/seating-plan", h.FloorPlan.SetSeatingPlan)
 
 	// Persons
 	v1.Get("/events/:eventId/persons", h.Person.List)
