@@ -55,6 +55,7 @@ import {
   sortPersons,
   sortTables,
 } from "@/lib/floorplan"
+import { EventStats } from "@/components/event-stats"
 import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import type {
   Person,
@@ -181,8 +182,6 @@ export default function PlannerPage() {
 
   const chairCount = tables.reduce((n, table) => n + getTotalSeatCount(table), 0)
   const hasEmptySeat = chairCount > seatPersonMap.size
-  // Guests without a seat still need one, so this is negative if chairs are missing
-  const freeSeatCount = chairCount - persons.length
 
   // ── DnD handlers ────────────────────────────────────────────
 
@@ -389,28 +388,25 @@ export default function PlannerPage() {
       onDragEnd={handleDragEnd}
     >
       {/* Stays visible below the top bar while the tables scroll */}
-      <div className="sticky top-(--top-bar-height) z-20 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-2">
-        <dl className="flex min-w-0 flex-1 gap-3 sm:gap-8">
-          <PlannerStat label={tp("guestsTotal")} value={persons.length} />
-          <PlannerStat label={tp("guestsSeated")} value={persons.length - unassigned.length} />
-          <PlannerStat label={tp("freeSeats")} value={freeSeatCount} />
-        </dl>
-        {unassigned.length > 0 && hasEmptySeat && (
-          <Button
-            className="min-h-11 shrink-0"
-            aria-label={tp("placeAll")}
-            onClick={handleAutoPlace}
-            disabled={autoPlacing}
-          >
-            {autoPlacing ? (
-              <Loader2Icon className="size-4 animate-spin" />
-            ) : (
-              <WandSparklesIcon className="size-4" />
-            )}
-            <span className="sm:hidden">{tp("placeAllShort")}</span>
-            <span className="hidden sm:inline">{tp("placeAll")}</span>
-          </Button>
-        )}
+      <div className="sticky top-(--top-bar-height) z-20">
+        <EventStats persons={persons} chairs={chairCount}>
+          {unassigned.length > 0 && hasEmptySeat && (
+            <Button
+              className="min-h-11 shrink-0"
+              aria-label={tp("placeAll")}
+              onClick={handleAutoPlace}
+              disabled={autoPlacing}
+            >
+              {autoPlacing ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <WandSparklesIcon className="size-4" />
+              )}
+              <span className="sm:hidden">{tp("placeAllShort")}</span>
+              <span className="hidden sm:inline">{tp("placeAll")}</span>
+            </Button>
+          )}
+        </EventStats>
       </div>
 
       <div className="p-4" style={{ paddingBottom: waiting.others.length === 0 ? 16 : panelOpen ? 200 : 80 }}>
@@ -658,21 +654,6 @@ export default function PlannerPage() {
         </DialogContent>
       </Dialog>
     </DndContext>
-  )
-}
-
-// ── PlannerStat ───────────────────────────────────────────────
-
-function PlannerStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex min-w-0 flex-col-reverse">
-      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-      <dd
-        className={`text-lg font-semibold leading-tight tabular-nums ${value < 0 ? "text-destructive" : ""}`}
-      >
-        {value}
-      </dd>
-    </div>
   )
 }
 

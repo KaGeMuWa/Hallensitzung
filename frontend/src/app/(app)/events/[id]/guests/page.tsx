@@ -13,6 +13,7 @@ import {
   UserIcon,
   XIcon,
 } from "lucide-react"
+import { EventStats } from "@/components/event-stats"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -37,9 +38,16 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useSpeechInput } from "@/hooks/use-speech-input"
 import { apiFetch } from "@/lib/api"
-import { formatTableName, MAX_GROUP_SIZE, parseGuestInput, sortPersons } from "@/lib/floorplan"
+import {
+  formatTableName,
+  getTotalSeatCount,
+  MAX_GROUP_SIZE,
+  migrateLayout,
+  parseGuestInput,
+  sortPersons,
+} from "@/lib/floorplan"
 import { toast } from "sonner"
-import type { Person } from "@/lib/types"
+import type { FloorPlan, Person } from "@/lib/types"
 
 export default function GuestsPage() {
   const t = useTranslations("guests")
@@ -49,6 +57,7 @@ export default function GuestsPage() {
   const params = useParams<{ id: string }>()
 
   const [persons, setPersons] = useState<Person[]>([])
+  const [chairs, setChairs] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
 
@@ -74,6 +83,15 @@ export default function GuestsPage() {
       .then((p) => setPersons(p ?? []))
       .catch(() => {})
       .finally(() => setLoading(false))
+    // Only needed for the number of free seats
+    apiFetch<FloorPlan>(`/events/${params.id}/floorplan`)
+      .then(({ layout }) => {
+        const tables = layout ? migrateLayout(layout).tables : []
+        setChairs(
+          tables.length > 0 ? tables.reduce((n, table) => n + getTotalSeatCount(table), 0) : null
+        )
+      })
+      .catch(() => setChairs(null))
   }, [params.id])
 
   useEffect(() => {
@@ -222,185 +240,187 @@ export default function GuestsPage() {
   // ── Render ─────────────────────────────────────────────────
 
   return (
-    <div className="space-y-4 p-4">
-      {/* Header with guest count */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="text-muted-foreground">
-          {t("count", { count: persons.length })}
-        </p>
+    <div>
+      <h1 className="sr-only">{t("title")}</h1>
+
+      {/* Stays visible below the top bar while the list scrolls, unless the screen is too low */}
+      <div className="sticky top-(--top-bar-height) z-20 border-b border-border bg-background [@media(max-height:500px)]:static">
+        <EventStats persons={persons} chairs={chairs} />
+        <div className="space-y-2 px-4 py-3">
+          {/* Quick-add form */}
+          <form onSubmit={handleQuickAdd} className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:items-end">
+            <div className="col-span-2 flex min-w-0 flex-1 items-center gap-2">
+              <Label htmlFor="quick-name" className="sr-only">
+                {tc("name")}
+              </Label>
+              <Input
+                ref={nameInputRef}
+                id="quick-name"
+                placeholder={t("namePlaceholder")}
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                onBlur={handleNameBlur}
+                disabled={adding}
+                readOnly={speech.listening}
+                autoComplete="off"
+              />
+              {speech.supported && (
+                <Button
+                  type="button"
+                  variant={speech.listening ? "default" : "outline"}
+                  size="icon"
+                  className="size-11 shrink-0 sm:size-9"
+                  disabled={adding}
+                  aria-pressed={speech.listening}
+                  aria-label={t(speech.listening ? "speech.stop" : "speech.start")}
+                  title={t(speech.listening ? "speech.stop" : "speech.start")}
+                  onClick={speech.listening ? speech.stop : speech.start}
+                >
+                  <MicIcon className={speech.listening ? "animate-pulse" : ""} />
+                </Button>
+              )}
+            </div>
+            <div className="sm:w-40">
+              <Label htmlFor="quick-table" className="sr-only">
+                {t("bookedTable")}
+              </Label>
+              <Input
+                id="quick-table"
+                placeholder={t("bookedTablePlaceholder")}
+                value={quickTable}
+                onChange={(e) => setQuickTable(e.target.value)}
+                disabled={adding}
+                autoComplete="off"
+              />
+            </div>
+            <Button type="submit" disabled={adding || speech.listening || !quickName.trim() || quickAdd.count > MAX_GROUP_SIZE}>
+              {adding ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <PlusIcon />
+              )}
+              <span className="sm:hidden">{t("addGuest")}</span>
+            </Button>
+          </form>
+          {speech.listening && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("speech.listening")}
+            </p>
+          )}
+          {!speech.listening && quickAdd.count > 1 && (
+            <p
+              role="status"
+              className={`text-sm ${quickAdd.count > MAX_GROUP_SIZE ? "text-destructive" : "text-muted-foreground"}`}
+            >
+              {quickAdd.count > MAX_GROUP_SIZE
+                ? t("groupTooLarge", { max: MAX_GROUP_SIZE })
+                : t("groupHint", { count: quickAdd.count, name: quickAdd.name })}
+            </p>
+          )}
+
+          {/* Search bar */}
+          {persons.length > 0 && (
+            <div className="relative">
+              <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t("searchPlaceholder")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  onClick={() => setSearch("")}
+                >
+                  <XIcon className="size-4" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Quick-add form */}
-      <form onSubmit={handleQuickAdd} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Label htmlFor="quick-name" className="sr-only">
-            {tc("name")}
-          </Label>
-          <Input
-            ref={nameInputRef}
-            id="quick-name"
-            placeholder={t("namePlaceholder")}
-            value={quickName}
-            onChange={(e) => setQuickName(e.target.value)}
-            onBlur={handleNameBlur}
-            disabled={adding}
-            readOnly={speech.listening}
-            autoComplete="off"
-          />
-          {speech.supported && (
-            <Button
-              type="button"
-              variant={speech.listening ? "default" : "outline"}
-              size="icon"
-              className="size-11 shrink-0 sm:size-9"
-              disabled={adding}
-              aria-pressed={speech.listening}
-              aria-label={t(speech.listening ? "speech.stop" : "speech.start")}
-              title={t(speech.listening ? "speech.stop" : "speech.start")}
-              onClick={speech.listening ? speech.stop : speech.start}
-            >
-              <MicIcon className={speech.listening ? "animate-pulse" : ""} />
+      <div className="p-4">
+        {/* Guest list */}
+        {filtered.length > 0 ? (
+          <div className="divide-y divide-border rounded-lg border">
+            {filtered.map((person) => {
+              const isSeated = !!(person.table_ref && person.seat_ref)
+
+              return (
+                <div
+                  key={person.id}
+                  className="flex items-center gap-3 px-3 py-2.5 active:bg-accent transition-colors cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openEdit(person)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      openEdit(person)
+                    }
+                  }}
+                >
+                  {/* Avatar */}
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                    <UserIcon className="size-4 text-muted-foreground" />
+                  </div>
+
+                  {/* Name */}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{person.name}</p>
+                  </div>
+
+                  {/* Badges */}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {person.booked_table && (
+                      <Badge variant="secondary" className="text-[10px]">
+                        {formatTableName(person.booked_table)}
+                      </Badge>
+                    )}
+                    {isSeated ? (
+                      <Badge className="bg-green-900 text-green-300 hover:bg-green-900 light:bg-green-100 light:text-green-800 light:hover:bg-green-100 text-[10px]">
+                        {t("seated")}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px]">
+                        {t("notSeated")}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Edit icon hint (desktop) */}
+                  <PencilIcon className="hidden sm:block size-4 shrink-0 text-muted-foreground" />
+                </div>
+              )
+            })}
+          </div>
+        ) : persons.length === 0 ? (
+          /* Empty state - no guests at all */
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <div className="flex size-16 items-center justify-center rounded-full bg-muted">
+              <UserIcon className="size-8 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="font-medium">{t("noGuests")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("newGuestDescription")}
+              </p>
+            </div>
+            <Button onClick={() => nameInputRef.current?.focus()}>
+              <PlusIcon />
+              {t("addFirstGuest")}
             </Button>
-          )}
-        </div>
-        <div className="sm:w-40">
-          <Label htmlFor="quick-table" className="sr-only">
-            {t("bookedTable")}
-          </Label>
-          <Input
-            id="quick-table"
-            placeholder={t("bookedTablePlaceholder")}
-            value={quickTable}
-            onChange={(e) => setQuickTable(e.target.value)}
-            disabled={adding}
-            autoComplete="off"
-          />
-        </div>
-        <Button type="submit" disabled={adding || speech.listening || !quickName.trim() || quickAdd.count > MAX_GROUP_SIZE}>
-          {adding ? (
-            <Loader2Icon className="animate-spin" />
-          ) : (
-            <PlusIcon />
-          )}
-          <span className="sm:hidden">{t("addGuest")}</span>
-        </Button>
-      </form>
-      {speech.listening && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("speech.listening")}
-        </p>
-      )}
-      {!speech.listening && quickAdd.count > 1 && (
-        <p
-          role="status"
-          className={`text-sm ${quickAdd.count > MAX_GROUP_SIZE ? "text-destructive" : "text-muted-foreground"}`}
-        >
-          {quickAdd.count > MAX_GROUP_SIZE
-            ? t("groupTooLarge", { max: MAX_GROUP_SIZE })
-            : t("groupHint", { count: quickAdd.count, name: quickAdd.name })}
-        </p>
-      )}
-
-      {/* Search bar */}
-      {persons.length > 0 && (
-        <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={t("searchPlaceholder")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-          {search && (
-            <button
-              type="button"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              onClick={() => setSearch("")}
-            >
-              <XIcon className="size-4" />
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Guest list */}
-      {filtered.length > 0 ? (
-        <div className="divide-y divide-border rounded-lg border">
-          {filtered.map((person) => {
-            const isSeated = !!(person.table_ref && person.seat_ref)
-
-            return (
-              <div
-                key={person.id}
-                className="flex items-center gap-3 px-3 py-2.5 active:bg-accent transition-colors cursor-pointer"
-                role="button"
-                tabIndex={0}
-                onClick={() => openEdit(person)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    openEdit(person)
-                  }
-                }}
-              >
-                {/* Avatar */}
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <UserIcon className="size-4 text-muted-foreground" />
-                </div>
-
-                {/* Name */}
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{person.name}</p>
-                </div>
-
-                {/* Badges */}
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {person.booked_table && (
-                    <Badge variant="secondary" className="text-[10px]">
-                      {formatTableName(person.booked_table)}
-                    </Badge>
-                  )}
-                  {isSeated ? (
-                    <Badge className="bg-green-900 text-green-300 hover:bg-green-900 light:bg-green-100 light:text-green-800 light:hover:bg-green-100 text-[10px]">
-                      {t("seated")}
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-[10px]">
-                      {t("notSeated")}
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Edit icon hint (desktop) */}
-                <PencilIcon className="hidden sm:block size-4 shrink-0 text-muted-foreground" />
-              </div>
-            )
-          })}
-        </div>
-      ) : persons.length === 0 ? (
-        /* Empty state - no guests at all */
-        <div className="flex flex-col items-center gap-4 py-16 text-center">
-          <div className="flex size-16 items-center justify-center rounded-full bg-muted">
-            <UserIcon className="size-8 text-muted-foreground" />
           </div>
-          <div>
-            <p className="font-medium">{t("noGuests")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("newGuestDescription")}
-            </p>
+        ) : (
+          /* No search results */
+          <div className="py-12 text-center text-muted-foreground">
+            {t("noResults")}
           </div>
-          <Button onClick={() => nameInputRef.current?.focus()}>
-            <PlusIcon />
-            {t("addFirstGuest")}
-          </Button>
-        </div>
-      ) : (
-        /* No search results */
-        <div className="py-12 text-center text-muted-foreground">
-          {t("noResults")}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* ── Edit Dialog ─────────────────────────────────────── */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>

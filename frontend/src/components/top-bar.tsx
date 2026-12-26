@@ -59,8 +59,8 @@ function EventTitle({ eventId }: { eventId: string }) {
 
 export function TopBar() {
   const router = useRouter()
-  // The planner shows its event up here and keeps the bar visible while scrolling
-  const plannerEventId = usePathname().match(/^\/events\/([^/]+)\/planner/)?.[1]
+  // These pages show their event up here and keep the bar visible while scrolling
+  const eventId = usePathname().match(/^\/events\/([^/]+)\/(?:planner|guests)/)?.[1]
   const { data: session } = useSession()
   const t = useTranslations("nav")
 
@@ -78,13 +78,13 @@ export function TopBar() {
     <header
       className={cn(
         "flex h-(--top-bar-height) shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4",
-        plannerEventId && "sticky top-0 z-30"
+        eventId && "sticky top-0 z-30"
       )}
     >
       <Link href="/events" className="flex min-h-11 min-w-0 items-center gap-3">
         <Logo className="h-9 shrink-0" />
-        {plannerEventId ? (
-          <EventTitle key={plannerEventId} eventId={plannerEventId} />
+        {eventId ? (
+          <EventTitle key={eventId} eventId={eventId} />
         ) : (
           <span className="truncate font-heading font-semibold">{t("title")}</span>
         )}

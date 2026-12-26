@@ -187,7 +187,6 @@
   },
   "guests": {
     "title": "Gästeliste",
-    "count": "{count} {count, plural, one {Gast} other {Gäste}}",
     "addGuest": "Gast hinzufügen",
     "addFirstGuest": "Ersten Gast hinzufügen",
     "noGuests": "Noch keine Gäste hinzugefügt.",
