@@ -17,7 +17,6 @@ import {
   UserPlusIcon,
   ChevronUpIcon,
   WandSparklesIcon,
-  ArmchairIcon,
   ArrowLeftRightIcon,
   UserMinusIcon,
 } from "lucide-react"
@@ -86,16 +85,13 @@ type DragData = DragDataPerson | DragDataSeat
 
 export default function PlannerPage() {
   const params = useParams<{ id: string }>()
-  const t = useTranslations("events")
   const tg = useTranslations("guests")
   const tc = useTranslations("common")
   const te = useTranslations("errors")
-  const tf = useTranslations("floorplan.setup")
   const tp = useTranslations("planner")
 
   const [persons, setPersons] = useState<Person[]>([])
   const [layout, setLayout] = useState<FloorPlanLayout | null>(null)
-  const [seatingPlan, setSeatingPlan] = useState<FloorPlan["seating_plan"]>(null)
   const [loading, setLoading] = useState(true)
 
   // Drag state
@@ -126,9 +122,6 @@ export default function PlannerPage() {
   // Auto-place state
   const [autoPlacing, setAutoPlacing] = useState(false)
 
-  // Seating plan picker
-  const [planOpen, setPlanOpen] = useState(false)
-
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
@@ -142,12 +135,9 @@ export default function PlannerPage() {
     ])
       .then(([p, fp]) => {
         setPersons(sortPersons(p ?? []))
-        if (fp) {
-          setSeatingPlan(fp.seating_plan)
-          if (fp.layout) {
-            const layout = migrateLayout(fp.layout as any)
-            setLayout({ ...layout, tables: sortTables(layout.tables) })
-          }
+        if (fp?.layout) {
+          const layout = migrateLayout(fp.layout as any)
+          setLayout({ ...layout, tables: sortTables(layout.tables) })
         }
       })
       .catch(() => toast.error(te("loadFailed")))
@@ -189,8 +179,10 @@ export default function PlannerPage() {
     ...unassigned.filter((p) => !waitingHere.includes(p)),
   ].filter((p) => matches(p, assignSearch))
 
-  const freeSeatCount =
-    tables.reduce((n, table) => n + getTotalSeatCount(table), 0) - seatPersonMap.size
+  const chairCount = tables.reduce((n, table) => n + getTotalSeatCount(table), 0)
+  const hasEmptySeat = chairCount > seatPersonMap.size
+  // Guests without a seat still need one, so this is negative if chairs are missing
+  const freeSeatCount = chairCount - persons.length
 
   // ── DnD handlers ────────────────────────────────────────────
 
@@ -396,54 +388,32 @@ export default function PlannerPage() {
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
     >
-      <div className="p-4 space-y-4" style={{ paddingBottom: waiting.others.length === 0 ? 16 : panelOpen ? 200 : 80 }}>
-        {/* Header stats */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">{t("seating")}</h2>
-            <Badge variant="secondary" className="tabular-nums">
-              {persons.length - unassigned.length}/{persons.length}
-            </Badge>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {unassigned.length > 0 && freeSeatCount > 0 && (
-              <Button
-                size="sm"
-                onClick={handleAutoPlace}
-                disabled={autoPlacing}
-              >
-                {autoPlacing ? (
-                  <Loader2Icon className="size-4 animate-spin" />
-                ) : (
-                  <WandSparklesIcon className="size-4" />
-                )}
-                Alle platzieren
-              </Button>
+      {/* Stays visible below the top bar while the tables scroll */}
+      <div className="sticky top-(--top-bar-height) z-20 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-2">
+        <dl className="flex min-w-0 flex-1 gap-3 sm:gap-8">
+          <PlannerStat label={tp("guestsTotal")} value={persons.length} />
+          <PlannerStat label={tp("guestsSeated")} value={persons.length - unassigned.length} />
+          <PlannerStat label={tp("freeSeats")} value={freeSeatCount} />
+        </dl>
+        {unassigned.length > 0 && hasEmptySeat && (
+          <Button
+            className="min-h-11 shrink-0"
+            aria-label={tp("placeAll")}
+            onClick={handleAutoPlace}
+            disabled={autoPlacing}
+          >
+            {autoPlacing ? (
+              <Loader2Icon className="size-4 animate-spin" />
+            ) : (
+              <WandSparklesIcon className="size-4" />
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              aria-expanded={planOpen}
-              onClick={() => setPlanOpen(!planOpen)}
-            >
-              <ArmchairIcon className="size-4" />
-              {tf("planLabel")}
-            </Button>
-          </div>
-        </div>
-
-        {planOpen && (
-          <SeatingPlanPicker
-            eventId={params.id}
-            currentPlanId={seatingPlan?.id}
-            confirm
-            onApplied={() => {
-              setPlanOpen(false)
-              fetchData()
-            }}
-          />
+            <span className="sm:hidden">{tp("placeAllShort")}</span>
+            <span className="hidden sm:inline">{tp("placeAll")}</span>
+          </Button>
         )}
+      </div>
 
+      <div className="p-4" style={{ paddingBottom: waiting.others.length === 0 ? 16 : panelOpen ? 200 : 80 }}>
         {/* Table cards */}
         <div className="space-y-4">
           {tables.map((table) => (
@@ -688,6 +658,21 @@ export default function PlannerPage() {
         </DialogContent>
       </Dialog>
     </DndContext>
+  )
+}
+
+// ── PlannerStat ───────────────────────────────────────────────
+
+function PlannerStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse">
+      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+      <dd
+        className={`text-lg font-semibold leading-tight tabular-nums ${value < 0 ? "text-destructive" : ""}`}
+      >
+        {value}
+      </dd>
+    </div>
   )
 }
 
