@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { apiFetch } from "@/lib/api"
+import { formatTableName } from "@/lib/floorplan"
 import { toast } from "sonner"
 import type { Person } from "@/lib/types"
 
@@ -291,7 +292,7 @@ export default function GuestsPage() {
                 <div className="flex shrink-0 items-center gap-1.5">
                   {person.booked_table && (
                     <Badge variant="secondary" className="text-[10px]">
-                      {person.booked_table}
+                      {formatTableName(person.booked_table)}
                     </Badge>
                   )}
                   {isSeated ? (
@@ -361,7 +362,7 @@ export default function GuestsPage() {
               <Input
                 id="edit-booked-table"
                 name="booked_table"
-                defaultValue={editPerson?.booked_table ?? ""}
+                defaultValue={formatTableName(editPerson?.booked_table ?? "")}
                 placeholder={t("bookedTablePlaceholder")}
                 disabled={saving}
               />

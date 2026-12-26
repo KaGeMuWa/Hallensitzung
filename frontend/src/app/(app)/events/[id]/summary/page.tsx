@@ -18,6 +18,7 @@ import { apiFetch } from "@/lib/api"
 import {
   migrateLayout,
   computeSeatsForTable,
+  sortTables,
   getTotalSeatCount,
 } from "@/lib/floorplan"
 import { toast } from "sonner"
@@ -54,7 +55,8 @@ export default function SummaryPage() {
         const fp = await apiFetch<FloorPlan>(
           `/events/${params.id}/floorplan`
         )
-        setLayout(migrateLayout((fp.layout as any) ?? { tables: [], width: 1200, height: 800 }))
+        const layout = migrateLayout((fp.layout as any) ?? { tables: [], width: 1200, height: 800 })
+        setLayout({ ...layout, tables: sortTables(layout.tables) })
       } catch {
         setLayout({ tables: [], shapes: [], width: 1200, height: 800 })
       }

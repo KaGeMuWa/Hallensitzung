@@ -200,7 +200,7 @@
     "newGuestDescription": "Fügen Sie einen neuen Gast zur Veranstaltung hinzu.",
     "namePlaceholder": "z.B. Max Mustermann",
     "bookedTable": "Gebuchter Tisch",
-    "bookedTablePlaceholder": "z.B. Tisch 1",
+    "bookedTablePlaceholder": "Tisch, z.B. 5",
     "seat": "Platz",
     "placement": "Platzierung",
     "notSeated": "Nicht platziert",
@@ -454,5 +454,11 @@
     "music": "Musik",
     "inMusic": "im Bereich der Musik",
     "musicMisplaced": "Der Musikbereich ragt aus dem Saal oder über Bühnenkante oder Treppe."
+  },
+  "planner": {
+    "waiting": "Nicht platziert ({count})",
+    "others": "Ohne passenden Tisch",
+    "placed": "{count, plural, one {# Gast platziert} other {# Gäste platziert}}",
+    "notPlaced": "{count, plural, one {# Gast nicht platziert: Der gebuchte Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.} other {# Gäste nicht platziert: Ihr gebuchter Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.}}"
   }
 }

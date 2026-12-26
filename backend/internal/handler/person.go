@@ -62,7 +62,7 @@ func (h *PersonHandler) Create(c *fiber.Ctx) error {
 		TableRef:    req.TableRef,
 		SeatRef:     req.SeatRef,
 		Parked:      parked,
-		BookedTable: req.BookedTable,
+		BookedTable: formatTableName(req.BookedTable),
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -134,7 +134,7 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 	person, err := h.q.UpdatePerson(c.Context(), queries.UpdatePersonParams{
 		ID:          id,
 		Name:        req.Name,
-		BookedTable: req.BookedTable,
+		BookedTable: formatTableName(req.BookedTable),
 	})
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{

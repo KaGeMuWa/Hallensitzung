@@ -9,5 +9,7 @@ export {
 } from "./constants"
 export { rotatePoint } from "./geometry"
 export { migrateLayout } from "./migrate"
+export { autoPlace } from "./auto-place"
+export { formatTableName, groupByBookedTable, sortTables } from "./table-name"
 export { computeSinglePlacement } from "./placement"
 export type { PlacementResult } from "./placement"
