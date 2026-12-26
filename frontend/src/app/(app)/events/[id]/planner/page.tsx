@@ -58,6 +58,7 @@ import type {
   FloorPlanTable,
   FloorPlanLayout,
   ComputedSeat,
+  EdgeId,
   SeatingPlan,
   Settings,
 } from "@/lib/types"
@@ -888,13 +889,16 @@ function TableCard({
   overSeatId: string | null
   onSeatClick: (seat: ComputedSeat) => void
 }) {
-  const seats = computeSeatsForTable(table)
+  const seats = computeSeatsForTable({ ...table, rotation: 0 })
   const totalSeats = getTotalSeatCount(table)
 
-  const topSeats = seats.filter((s) => s.edge === "top")
-  const bottomSeats = seats.filter((s) => s.edge === "bottom")
-  const leftSeats = seats.filter((s) => s.edge === "left")
-  const rightSeats = seats.filter((s) => s.edge === "right")
+  // Left to right and top to bottom; the cards show every table unrotated
+  const seatsAt = (edge: EdgeId) =>
+    seats.filter((s) => s.edge === edge).sort((a, b) => a.x - b.x || a.y - b.y)
+  const topSeats = seatsAt("top")
+  const bottomSeats = seatsAt("bottom")
+  const leftSeats = seatsAt("left")
+  const rightSeats = seatsAt("right")
 
   const seatedPersons = seats
     .map((s) => ({
