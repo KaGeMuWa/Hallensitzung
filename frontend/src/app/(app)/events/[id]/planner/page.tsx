@@ -24,7 +24,7 @@ import {
   DragOverlay,
   useSensor,
   useSensors,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useDroppable,
   useDraggable,
@@ -44,8 +44,15 @@ import {
 } from "@/components/ui/dialog"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
-import { computeSeatsForTable, getTotalSeatCount } from "@/lib/floorplan"
-import { migrateLayout } from "@/lib/floorplan"
+import {
+  autoPlace,
+  computeSeatsForTable,
+  formatTableName,
+  getTotalSeatCount,
+  groupByBookedTable,
+  migrateLayout,
+  sortTables,
+} from "@/lib/floorplan"
 import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import type {
   Person,
@@ -81,6 +88,7 @@ export default function PlannerPage() {
   const tc = useTranslations("common")
   const te = useTranslations("errors")
   const tf = useTranslations("floorplan.setup")
+  const tp = useTranslations("planner")
 
   const [persons, setPersons] = useState<Person[]>([])
   const [layout, setLayout] = useState<FloorPlanLayout | null>(null)
@@ -115,7 +123,7 @@ export default function PlannerPage() {
   const [planOpen, setPlanOpen] = useState(false)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
   )
 
@@ -130,7 +138,8 @@ export default function PlannerPage() {
         if (fp) {
           setSeatingPlan(fp.seating_plan)
           if (fp.layout) {
-            setLayout(migrateLayout(fp.layout as any))
+            const layout = migrateLayout(fp.layout as any)
+            setLayout({ ...layout, tables: sortTables(layout.tables) })
           }
         }
       })
@@ -158,33 +167,23 @@ export default function PlannerPage() {
     [persons]
   )
 
-  const filteredUnassigned = useMemo(() => {
-    if (!panelSearch.trim()) return unassigned
-    const q = panelSearch.toLowerCase()
-    return unassigned.filter((p) => p.name.toLowerCase().includes(q))
-  }, [unassigned, panelSearch])
-
-  const dialogFilteredUnassigned = useMemo(() => {
-    if (!assignSearch.trim()) return unassigned
-    const q = assignSearch.toLowerCase()
-    return unassigned.filter((p) => p.name.toLowerCase().includes(q))
-  }, [unassigned, assignSearch])
-
   const tables = layout?.tables ?? []
 
-  // Compute all empty seats across all tables
-  const allEmptySeats = useMemo(() => {
-    const empty: { tableId: string; seatRef: string }[] = []
-    for (const table of tables) {
-      const seats = computeSeatsForTable(table)
-      for (const seat of seats) {
-        if (!seatPersonMap.has(`${table.id}:${seat.seatRef}`)) {
-          empty.push({ tableId: table.id, seatRef: seat.seatRef })
-        }
-      }
-    }
-    return empty
-  }, [tables, seatPersonMap])
+  // Guests who still need a seat wait next to the table they booked
+  const waiting = groupByBookedTable(unassigned, tables)
+
+  const matches = (person: Person, search: string) =>
+    person.name.toLowerCase().includes(search.trim().toLowerCase())
+  const panelGuests = waiting.others.filter((p) => matches(p, panelSearch))
+  // Guests who booked the table of the chosen seat come first
+  const waitingHere = (assignSeat && waiting.byTable.get(assignSeat.table.id)) ?? []
+  const dialogGuests = [
+    ...waitingHere,
+    ...unassigned.filter((p) => !waitingHere.includes(p)),
+  ].filter((p) => matches(p, assignSearch))
+
+  const freeSeatCount =
+    tables.reduce((n, table) => n + getTotalSeatCount(table), 0) - seatPersonMap.size
 
   // ── DnD handlers ────────────────────────────────────────────
 
@@ -275,39 +274,39 @@ export default function PlannerPage() {
   // ── Auto-place all unassigned guests ─────────────────────────
 
   async function handleAutoPlace() {
-    if (unassigned.length === 0 || allEmptySeats.length === 0) return
-    setAutoPlacing(true)
-
-    const toPlace = unassigned.slice(0, allEmptySeats.length)
-    const updates: Person[] = []
-
-    for (let i = 0; i < toPlace.length; i++) {
-      const person = toPlace[i]
-      const seat = allEmptySeats[i]
-      try {
-        await apiFetch(`/persons/${person.id}/seat`, {
-          method: "PUT",
-          body: JSON.stringify({ table_ref: seat.tableId, seat_ref: seat.seatRef }),
-        })
-        updates.push({ ...person, table_ref: seat.tableId, seat_ref: seat.seatRef, parked: false })
-      } catch {
-        // stop on first error
-        break
-      }
+    const assignments = autoPlace(unassigned, tables, (tableId, seatRef) =>
+      seatPersonMap.has(`${tableId}:${seatRef}`)
+    )
+    const left = unassigned.length - assignments.length
+    if (assignments.length === 0) {
+      toast.warning(tp("notPlaced", { count: left }))
+      return
     }
 
-    if (updates.length > 0) {
-      const updatedIds = new Set(updates.map((u) => u.id))
+    setAutoPlacing(true)
+    try {
+      await apiFetch("/persons/bulk-assign", {
+        method: "POST",
+        body: JSON.stringify({ assignments }),
+      })
+      const seats = new Map(assignments.map((a) => [a.person_id, a]))
       setPersons((prev) =>
         prev.map((p) => {
-          const updated = updates.find((u) => u.id === p.id)
-          return updated ?? p
+          const seat = seats.get(p.id)
+          return seat
+            ? { ...p, table_ref: seat.table_ref, seat_ref: seat.seat_ref, parked: false }
+            : p
         })
       )
-      toast.success(`${updates.length} Gäste platziert`)
+      toast.success(tp("placed", { count: assignments.length }))
+      if (left > 0) toast.warning(tp("notPlaced", { count: left }))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : te("placeFailed"))
+      // Someone else may have changed the seats in the meantime
+      fetchData()
+    } finally {
+      setAutoPlacing(false)
     }
-
-    setAutoPlacing(false)
   }
 
   // ── Click handlers (fallback for non-drag) ──────────────────
@@ -385,7 +384,7 @@ export default function PlannerPage() {
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
     >
-      <div className="p-4 space-y-4" style={{ paddingBottom: panelOpen ? 200 : 80 }}>
+      <div className="p-4 space-y-4" style={{ paddingBottom: waiting.others.length === 0 ? 16 : panelOpen ? 200 : 80 }}>
         {/* Header stats */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -395,7 +394,7 @@ export default function PlannerPage() {
             </Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {unassigned.length > 0 && allEmptySeats.length > 0 && (
+            {unassigned.length > 0 && freeSeatCount > 0 && (
               <Button
                 size="sm"
                 onClick={handleAutoPlace}
@@ -439,6 +438,7 @@ export default function PlannerPage() {
             <TableCard
               key={table.id}
               table={table}
+              waiting={waiting.byTable.get(table.id) ?? []}
               seatPersonMap={seatPersonMap}
               isDragging={isDragging}
               overSeatId={overSeatId}
@@ -448,64 +448,64 @@ export default function PlannerPage() {
         </div>
       </div>
 
-      {/* Draggable unassigned guests panel */}
-      <div className="fixed bottom-[72px] inset-x-0 z-30 bg-card border-t border-border safe-area-bottom">
-        {/* Panel header */}
-        <button
-          type="button"
-          className="flex w-full items-center justify-between px-4 py-2.5"
-          onClick={() => setPanelOpen(!panelOpen)}
-        >
-          <span className="text-sm font-semibold">
-            {tg("notSeated")} ({unassigned.length})
-          </span>
-          <ChevronUpIcon
-            className={`size-4 text-muted-foreground transition-transform ${
-              panelOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
+      {/* Guests who are not waiting at a table */}
+      {waiting.others.length > 0 && (
+        <div className="fixed bottom-[72px] inset-x-0 z-30 bg-card border-t border-border safe-area-bottom">
+          {/* Panel header */}
+          <button
+            type="button"
+            className="flex w-full items-center justify-between px-4 py-2.5"
+            onClick={() => setPanelOpen(!panelOpen)}
+          >
+            <span className="text-sm font-semibold">
+              {tp("others")} ({waiting.others.length})
+            </span>
+            <ChevronUpIcon
+              className={`size-4 text-muted-foreground transition-transform ${
+                panelOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
-        {/* Panel content */}
-        {panelOpen && (
-          <div className="px-4 pb-3 space-y-2">
-            {unassigned.length > 3 && (
-              <div className="relative">
-                <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder={tg("searchPlaceholder")}
-                  value={panelSearch}
-                  onChange={(e) => setPanelSearch(e.target.value)}
-                  className="pl-8 h-8 text-sm"
-                />
-                {panelSearch && (
-                  <button
-                    type="button"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2"
-                    onClick={() => setPanelSearch("")}
-                  >
-                    <XIcon className="size-3.5 text-muted-foreground" />
-                  </button>
-                )}
-              </div>
-            )}
+          {/* Panel content */}
+          {panelOpen && (
+            <div className="px-4 pb-3 space-y-2">
+              {waiting.others.length > 3 && (
+                <div className="relative">
+                  <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder={tg("searchPlaceholder")}
+                    value={panelSearch}
+                    onChange={(e) => setPanelSearch(e.target.value)}
+                    className="pl-8 h-8 text-sm"
+                  />
+                  {panelSearch && (
+                    <button
+                      type="button"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                      onClick={() => setPanelSearch("")}
+                    >
+                      <XIcon className="size-3.5 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+              )}
 
-            {filteredUnassigned.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-2">
-                {unassigned.length === 0
-                  ? "Alle Gäste sind platziert"
-                  : tc("noResults")}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 max-h-[100px] overflow-y-auto">
-                {filteredUnassigned.map((person) => (
-                  <DraggableGuest key={person.id} person={person} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+              {panelGuests.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-2">
+                  {tc("noResults")}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5 max-h-[100px] overflow-y-auto">
+                  {panelGuests.map((person) => (
+                    <DraggableGuest key={person.id} person={person} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Drag overlay */}
       <DragOverlay dropAnimation={null}>
@@ -556,7 +556,7 @@ export default function PlannerPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto -mx-6 px-6 min-h-0">
-            {dialogFilteredUnassigned.length === 0 ? (
+            {dialogGuests.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {unassigned.length === 0
                   ? "Alle Gäste sind platziert"
@@ -564,7 +564,7 @@ export default function PlannerPage() {
               </p>
             ) : (
               <div className="divide-y">
-                {dialogFilteredUnassigned.map((person) => (
+                {dialogGuests.map((person) => (
                   <button
                     key={person.id}
                     type="button"
@@ -584,7 +584,7 @@ export default function PlannerPage() {
                           variant="secondary"
                           className="text-[10px] px-1 py-0"
                         >
-                          {person.booked_table}
+                          {formatTableName(person.booked_table)}
                         </Badge>
                       )}
                     </div>
@@ -633,7 +633,7 @@ export default function PlannerPage() {
 
 // ── DraggableGuest chip ───────────────────────────────────────
 
-function DraggableGuest({ person }: { person: Person }) {
+function DraggableGuest({ person, showTable = true }: { person: Person; showTable?: boolean }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `person:${person.id}`,
     data: { type: "person", person } satisfies DragDataPerson,
@@ -646,14 +646,14 @@ function DraggableGuest({ person }: { person: Person }) {
       {...attributes}
       className={`
         flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium
-        cursor-grab active:cursor-grabbing select-none touch-none
+        cursor-grab active:cursor-grabbing select-none touch-manipulation min-h-11
         ${isDragging ? "opacity-30" : "bg-background border-border"}
       `}
     >
       <span className="truncate max-w-[100px]">{person.name}</span>
-      {person.booked_table && (
+      {showTable && person.booked_table && (
         <span className="text-[10px] text-muted-foreground">
-          {person.booked_table}
+          {formatTableName(person.booked_table)}
         </span>
       )}
     </div>
@@ -664,17 +664,21 @@ function DraggableGuest({ person }: { person: Person }) {
 
 function TableCard({
   table,
+  waiting,
   seatPersonMap,
   isDragging,
   overSeatId,
   onSeatClick,
 }: {
   table: FloorPlanTable
+  /** Guests who booked this table but have no seat yet */
+  waiting: Person[]
   seatPersonMap: Map<string, Person>
   isDragging: boolean
   overSeatId: string | null
   onSeatClick: (seat: ComputedSeat) => void
 }) {
+  const tp = useTranslations("planner")
   const seats = computeSeatsForTable({ ...table, rotation: 0 })
   const totalSeats = getTotalSeatCount(table)
 
@@ -707,67 +711,81 @@ function TableCard({
         </Badge>
       </div>
 
-      <div className="flex flex-col items-center gap-1.5">
-        {topSeats.length > 0 && (
-          <SeatRow
-            seats={topSeats}
-            tableId={table.id}
-            seatPersonMap={seatPersonMap}
-            isDragging={isDragging}
-            overSeatId={overSeatId}
-            onSeatClick={onSeatClick}
-          />
-        )}
-
-        <div className="flex items-center gap-1.5">
-          {leftSeats.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              {leftSeats.map((seat) => (
-                <DroppableSeat
-                  key={seat.id}
-                  seat={seat}
+      <div className="flex flex-col gap-4 md:flex-row">
+        {/* The table is as wide as its longer row of chairs; long rows scroll on small screens */}
+        <div className="min-w-0 flex-1 overflow-x-auto p-0.5">
+          <div className="mx-auto grid w-max grid-cols-[auto_auto_auto] items-center gap-1.5">
+            {topSeats.length > 0 && (
+              <div className="col-start-2 row-start-1">
+                <SeatRow
+                  seats={topSeats}
                   tableId={table.id}
                   seatPersonMap={seatPersonMap}
                   isDragging={isDragging}
-                  isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
-                  onClick={() => onSeatClick(seat)}
+                  overSeatId={overSeatId}
+                  onSeatClick={onSeatClick}
                 />
-              ))}
+              </div>
+            )}
+            {leftSeats.length > 0 && (
+              <div className="col-start-1 row-start-2 flex flex-col gap-1.5">
+                {leftSeats.map((seat) => (
+                  <DroppableSeat
+                    key={seat.id}
+                    seat={seat}
+                    tableId={table.id}
+                    seatPersonMap={seatPersonMap}
+                    isDragging={isDragging}
+                    isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
+                    onClick={() => onSeatClick(seat)}
+                  />
+                ))}
+              </div>
+            )}
+            <div className="col-start-2 row-start-2 flex h-10 min-w-[120px] items-center justify-center rounded-lg border border-border bg-muted">
+              <span className="text-xs font-medium text-muted-foreground">{table.label}</span>
             </div>
-          )}
-
-          <div className="h-10 rounded-lg bg-muted border border-border flex items-center justify-center min-w-[120px] flex-1 max-w-[300px]">
-            <span className="text-xs text-muted-foreground font-medium">
-              {table.label}
-            </span>
+            {rightSeats.length > 0 && (
+              <div className="col-start-3 row-start-2 flex flex-col gap-1.5">
+                {rightSeats.map((seat) => (
+                  <DroppableSeat
+                    key={seat.id}
+                    seat={seat}
+                    tableId={table.id}
+                    seatPersonMap={seatPersonMap}
+                    isDragging={isDragging}
+                    isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
+                    onClick={() => onSeatClick(seat)}
+                  />
+                ))}
+              </div>
+            )}
+            {bottomSeats.length > 0 && (
+              <div className="col-start-2 row-start-3">
+                <SeatRow
+                  seats={bottomSeats}
+                  tableId={table.id}
+                  seatPersonMap={seatPersonMap}
+                  isDragging={isDragging}
+                  overSeatId={overSeatId}
+                  onSeatClick={onSeatClick}
+                />
+              </div>
+            )}
           </div>
-
-          {rightSeats.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              {rightSeats.map((seat) => (
-                <DroppableSeat
-                  key={seat.id}
-                  seat={seat}
-                  tableId={table.id}
-                  seatPersonMap={seatPersonMap}
-                  isDragging={isDragging}
-                  isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
-                  onClick={() => onSeatClick(seat)}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
-        {bottomSeats.length > 0 && (
-          <SeatRow
-            seats={bottomSeats}
-            tableId={table.id}
-            seatPersonMap={seatPersonMap}
-            isDragging={isDragging}
-            overSeatId={overSeatId}
-            onSeatClick={onSeatClick}
-          />
+        {waiting.length > 0 && (
+          <div className="space-y-2 rounded-lg border border-dashed p-3 md:w-64 md:shrink-0">
+            <p className="text-xs font-medium text-muted-foreground">
+              {tp("waiting", { count: waiting.length })}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {waiting.map((person) => (
+                <DraggableGuest key={person.id} person={person} showTable={false} />
+              ))}
+            </div>
+          </div>
         )}
       </div>
 
@@ -804,7 +822,7 @@ function SeatRow({
   onSeatClick: (seat: ComputedSeat) => void
 }) {
   return (
-    <div className="flex gap-1.5 justify-center">
+    <div className="flex justify-around gap-1.5">
       {seats.map((seat) => (
         <DroppableSeat
           key={seat.id}
@@ -885,7 +903,7 @@ function DroppableSeat({
       className={`
         relative flex items-center justify-center rounded-lg border text-xs font-medium
         transition-all w-[44px] h-[44px] select-none
-        ${isOccupied ? "cursor-grab active:cursor-grabbing touch-none" : "cursor-pointer"}
+        ${isOccupied ? "cursor-grab active:cursor-grabbing touch-manipulation" : "cursor-pointer"}
         ${isSeatDragging ? "opacity-30" : ""}
         ${
           showDropHighlight

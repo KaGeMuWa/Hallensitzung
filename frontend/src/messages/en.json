@@ -200,7 +200,7 @@
     "newGuestDescription": "Add a new guest to the event.",
     "namePlaceholder": "e.g. John Doe",
     "bookedTable": "Booked table",
-    "bookedTablePlaceholder": "e.g. Table 1",
+    "bookedTablePlaceholder": "Table, e.g. 5",
     "seat": "Seat",
     "placement": "Placement",
     "notSeated": "Not seated",
@@ -454,5 +454,11 @@
     "music": "Music",
     "inMusic": "in the music area",
     "musicMisplaced": "The music area reaches out of the hall or across the stage edge or stairs."
+  },
+  "planner": {
+    "waiting": "Not seated ({count})",
+    "others": "Without a matching table",
+    "placed": "{count, plural, one {# guest seated} other {# guests seated}}",
+    "notPlaced": "{count, plural, one {# guest not seated: the booked table is full or not in the plan, or there is no free seat.} other {# guests not seated: their booked table is full or not in the plan, or there is no free seat.}}"
   }
 }
