@@ -131,6 +131,7 @@
     @apply bg-background text-foreground;
   }
   html {
+    --top-bar-height: 69px;
     @apply font-sans;
   }
   h1,

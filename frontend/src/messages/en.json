@@ -168,7 +168,6 @@
     "seated": "Seated",
     "notSeated": "Not seated",
     "editLayout": "Edit layout",
-    "seating": "Seating",
     "guestList": "Guest list",
     "pdfExport": "PDF Export",
     "pdfExported": "PDF exported",
@@ -474,6 +473,11 @@
     "conflictTitle": "Seat is taken",
     "conflictDescription": "{occupant} already sits at {seat}. What should happen when {person} takes this seat?",
     "conflictSwap": "Swap seats",
-    "conflictReplace": "Unseat {occupant}"
+    "conflictReplace": "Unseat {occupant}",
+    "guestsTotal": "Guests",
+    "guestsSeated": "Seated",
+    "freeSeats": "Free seats",
+    "placeAll": "Seat all",
+    "placeAllShort": "All"
   }
 }

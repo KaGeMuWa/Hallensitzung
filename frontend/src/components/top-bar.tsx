@@ -1,8 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import {
   UserIcon,
   LogOutIcon,
@@ -10,7 +11,10 @@ import {
   UsersIcon,
 } from "lucide-react"
 import { Logo } from "@/components/logo"
+import { apiFetch } from "@/lib/api"
 import { useSession, signOut } from "@/lib/auth"
+import type { Event } from "@/lib/types"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -20,8 +24,43 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+/** Name and date of an event, in place of the app name. */
+function EventTitle({ eventId }: { eventId: string }) {
+  const locale = useLocale()
+  const [event, setEvent] = useState<Event | null>(null)
+
+  useEffect(() => {
+    let current = true
+    apiFetch<Event>(`/events/${eventId}`)
+      .then((loaded) => current && setEvent(loaded))
+      .catch(() => {}) // the page itself reports loading errors
+    return () => {
+      current = false
+    }
+  }, [eventId])
+
+  if (!event) return null
+  return (
+    <span className="min-w-0">
+      <span className="block truncate font-heading font-semibold leading-tight">{event.name}</span>
+      {event.event_date && (
+        <span className="block truncate text-xs text-muted-foreground">
+          {new Date(event.event_date).toLocaleDateString(locale, {
+            weekday: "short",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
+        </span>
+      )}
+    </span>
+  )
+}
+
 export function TopBar() {
   const router = useRouter()
+  // The planner shows its event up here and keeps the bar visible while scrolling
+  const plannerEventId = usePathname().match(/^\/events\/([^/]+)\/planner/)?.[1]
   const { data: session } = useSession()
   const t = useTranslations("nav")
 
@@ -36,10 +75,19 @@ export function TopBar() {
   }
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
+    <header
+      className={cn(
+        "flex h-(--top-bar-height) shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4",
+        plannerEventId && "sticky top-0 z-30"
+      )}
+    >
       <Link href="/events" className="flex min-h-11 min-w-0 items-center gap-3">
         <Logo className="h-9 shrink-0" />
-        <span className="truncate font-heading font-semibold">{t("title")}</span>
+        {plannerEventId ? (
+          <EventTitle key={plannerEventId} eventId={plannerEventId} />
+        ) : (
+          <span className="truncate font-heading font-semibold">{t("title")}</span>
+        )}
       </Link>
 
       <DropdownMenu>

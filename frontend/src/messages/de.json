@@ -168,7 +168,6 @@
     "seated": "Platziert",
     "notSeated": "Nicht platziert",
     "editLayout": "Tischplan bearbeiten",
-    "seating": "Platzierung",
     "guestList": "Gästeliste",
     "pdfExport": "PDF Export",
     "pdfExported": "PDF exportiert",
@@ -474,6 +473,11 @@
     "conflictTitle": "Platz ist besetzt",
     "conflictDescription": "{occupant} sitzt schon an {seat}. Was soll passieren, wenn {person} dort Platz nimmt?",
     "conflictSwap": "Plätze tauschen",
-    "conflictReplace": "{occupant} entplanen"
+    "conflictReplace": "{occupant} entplanen",
+    "guestsTotal": "Gäste gesamt",
+    "guestsSeated": "Platziert",
+    "freeSeats": "Freie Plätze",
+    "placeAll": "Alle platzieren",
+    "placeAllShort": "Alle"
   }
 }
