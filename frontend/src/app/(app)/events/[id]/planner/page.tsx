@@ -51,6 +51,7 @@ import {
   getTotalSeatCount,
   groupByBookedTable,
   migrateLayout,
+  sortPersons,
   sortTables,
 } from "@/lib/floorplan"
 import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
@@ -134,7 +135,7 @@ export default function PlannerPage() {
       apiFetch<FloorPlan>(`/events/${params.id}/floorplan`).catch(() => null),
     ])
       .then(([p, fp]) => {
-        setPersons(p ?? [])
+        setPersons(sortPersons(p ?? []))
         if (fp) {
           setSeatingPlan(fp.seating_plan)
           if (fp.layout) {
@@ -511,9 +512,7 @@ export default function PlannerPage() {
       <DragOverlay dropAnimation={null}>
         {activeDrag && (
           <div className="flex items-center justify-center rounded-lg bg-primary text-primary-foreground w-[44px] h-[44px] text-[11px] font-medium shadow-lg pointer-events-none">
-            <span className="truncate max-w-[36px]">
-              {activeDrag.person.name.split(" ")[0]}
-            </span>
+            <SeatName name={activeDrag.person.name} />
           </div>
         )}
       </DragOverlay>
@@ -631,6 +630,20 @@ export default function PlannerPage() {
   )
 }
 
+// ── SeatName ──────────────────────────────────────────────────
+
+/** Short form of a name for a seat: the first word, and the number of numbered guests. */
+function SeatName({ name }: { name: string }) {
+  const [first, ...rest] = name.split(" ")
+  const last = rest.at(-1)
+  return (
+    <span className="flex max-w-[38px] flex-col items-center text-[11px] leading-tight">
+      <span className="max-w-full truncate">{first}</span>
+      {last && /^\d+$/.test(last) && <span className="tabular-nums">{last}</span>}
+    </span>
+  )
+}
+
 // ── DraggableGuest chip ───────────────────────────────────────
 
 function DraggableGuest({ person, showTable = true }: { person: Person; showTable?: boolean }) {
@@ -650,7 +663,7 @@ function DraggableGuest({ person, showTable = true }: { person: Person; showTabl
         ${isDragging ? "opacity-30" : "bg-background border-border"}
       `}
     >
-      <span className="truncate max-w-[100px]">{person.name}</span>
+      <span className="truncate max-w-[180px]">{person.name}</span>
       {showTable && person.booked_table && (
         <span className="text-[10px] text-muted-foreground">
           {formatTableName(person.booked_table)}
@@ -920,9 +933,7 @@ function DroppableSeat({
       title={person?.name ?? `Platz ${seat.label}`}
     >
       {isOccupied ? (
-        <span className="truncate max-w-[36px] text-[11px]">
-          {person.name.split(" ")[0]}
-        </span>
+        <SeatName name={person.name} />
       ) : (
         <span className="text-[11px] text-muted-foreground/60">
           {seat.label}

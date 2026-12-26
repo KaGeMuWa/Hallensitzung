@@ -74,6 +74,7 @@ func main() {
 	// Persons
 	v1.Get("/events/:eventId/persons", h.Person.List)
 	v1.Post("/events/:eventId/persons", h.Person.Create)
+	v1.Post("/events/:eventId/persons/group", h.Person.CreateGroup)
 	v1.Put("/persons/:id", h.Person.Update)
 	v1.Put("/persons/:id/seat", h.Person.AssignSeat)
 	v1.Put("/persons/:id/park", h.Person.Park)

@@ -99,6 +99,7 @@ PUT    /api/v1/events/:id/seating-plan   Give the event the tables of a seating 
 
 GET    /api/v1/events/:eid/persons       List guests
 POST   /api/v1/events/:eid/persons       Create guest
+POST   /api/v1/events/:eid/persons/group Create several numbered guests
 PUT    /api/v1/persons/:id               Update guest
 PUT    /api/v1/persons/:id/seat          Assign seat
 PUT    /api/v1/persons/:id/park          Unassign seat

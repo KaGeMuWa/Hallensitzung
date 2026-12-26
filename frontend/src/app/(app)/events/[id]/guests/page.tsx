@@ -35,7 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { apiFetch } from "@/lib/api"
-import { formatTableName, splitGuestInput } from "@/lib/floorplan"
+import { formatTableName, MAX_GROUP_SIZE, parseGuestInput, sortPersons } from "@/lib/floorplan"
 import { toast } from "sonner"
 import type { Person } from "@/lib/types"
 
@@ -91,47 +91,47 @@ export default function GuestsPage() {
     const list = term
       ? persons.filter((p) => p.name.toLowerCase().includes(term))
       : persons
-    return [...list].sort((a, b) => a.name.localeCompare(b.name))
+    return sortPersons(list)
   }, [persons, search])
 
   // ── Quick-add handler ──────────────────────────────────────
 
-  /** Name and table, with a table typed into the name field moved to where it belongs. */
-  function readQuickAdd() {
-    const table = quickTable.trim()
-    const split = table ? null : splitGuestInput(quickName)
-    return split ?? { name: quickName.trim(), table }
-  }
+  const quickAdd = parseGuestInput(quickName, quickTable)
 
+  // Move a table typed into the name field to where it belongs
   function handleNameBlur() {
-    const { name, table } = readQuickAdd()
-    if (table === quickTable.trim()) return
-    setQuickName(name)
-    setQuickTable(table)
+    if (quickAdd.table === quickTable.trim()) return
+    setQuickName(quickAdd.text)
+    setQuickTable(quickAdd.table)
   }
 
   async function handleQuickAdd(e: React.FormEvent) {
     e.preventDefault()
-    const { name, table } = readQuickAdd()
-    if (!name) return
+    const { name, table, count } = quickAdd
+    if (!name || count > MAX_GROUP_SIZE) return
 
     setAdding(true)
     try {
-      const created = await apiFetch<Person>(
-        `/events/${params.id}/persons`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            name,
-            booked_table: table || null,
-          }),
-        }
-      )
-      setPersons((prev) => [...prev, created])
+      const guest = { name, booked_table: table || null }
+      const created =
+        count === 1
+          ? [
+              await apiFetch<Person>(`/events/${params.id}/persons`, {
+                method: "POST",
+                body: JSON.stringify(guest),
+              }),
+            ]
+          : await apiFetch<Person[]>(`/events/${params.id}/persons/group`, {
+              method: "POST",
+              body: JSON.stringify({ ...guest, count }),
+            })
+      setPersons((prev) => [...prev, ...created])
       setQuickName("")
       setQuickTable("")
-      toast.success(t("guestAdded"), {
-        description: [created.name, created.booked_table].filter(Boolean).join(" · "),
+      const names =
+        count === 1 ? created[0].name : `${created[0].name} – ${created[created.length - 1].name}`
+      toast.success(t("guestsAdded", { count }), {
+        description: [names, created[0].booked_table].filter(Boolean).join(" · "),
       })
       nameInputRef.current?.focus()
     } catch (err: any) {
@@ -243,7 +243,7 @@ export default function GuestsPage() {
             autoComplete="off"
           />
         </div>
-        <Button type="submit" disabled={adding || !quickName.trim()}>
+        <Button type="submit" disabled={adding || !quickName.trim() || quickAdd.count > MAX_GROUP_SIZE}>
           {adding ? (
             <Loader2Icon className="animate-spin" />
           ) : (
@@ -252,6 +252,16 @@ export default function GuestsPage() {
           <span className="sm:hidden">{t("addGuest")}</span>
         </Button>
       </form>
+      {quickAdd.count > 1 && (
+        <p
+          role="status"
+          className={`text-sm ${quickAdd.count > MAX_GROUP_SIZE ? "text-destructive" : "text-muted-foreground"}`}
+        >
+          {quickAdd.count > MAX_GROUP_SIZE
+            ? t("groupTooLarge", { max: MAX_GROUP_SIZE })
+            : t("groupHint", { count: quickAdd.count, name: quickAdd.name })}
+        </p>
+      )}
 
       {/* Search bar */}
       {persons.length > 0 && (
