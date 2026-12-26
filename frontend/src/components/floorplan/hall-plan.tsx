@@ -14,17 +14,29 @@ interface HallPlanProps {
   children?: ReactNode
 }
 
+/** The part of the plane that HallPlan shows, in centimetres. */
+export function hallBounds(hall: FurnishedHall) {
+  const right = Math.max(...hall.stage.map((p) => p.x))
+  return {
+    x: -MARGIN,
+    y: -MARGIN,
+    width: right + 2 * MARGIN,
+    height: hall.height + 2 * MARGIN,
+  }
+}
+
 /** Top-down view of the empty hall. One SVG unit equals one centimetre. */
 export function HallPlan({ hall, className, children }: HallPlanProps) {
   const t = useTranslations("floorplan.hall")
   const right = Math.max(...hall.stage.map((p) => p.x))
   const stageLeft = Math.min(...hall.stage.map((p) => p.x))
+  const bounds = hallBounds(hall)
   const stairs = hall.stageStairs
   const centerStairs = hall.centerStairs
 
   return (
     <svg
-      viewBox={`${-MARGIN} ${-MARGIN} ${right + 2 * MARGIN} ${hall.height + 2 * MARGIN}`}
+      viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`}
       className={className}
       role="group"
       aria-label={t("title")}

@@ -60,7 +60,7 @@ function EventTitle({ eventId }: { eventId: string }) {
 export function TopBar() {
   const router = useRouter()
   // These pages show their event up here and keep the bar visible while scrolling
-  const eventId = usePathname().match(/^\/events\/([^/]+)\/(?:planner|guests)/)?.[1]
+  const eventId = usePathname().match(/^\/events\/([^/]+)\/(?:planner|guests|hall)/)?.[1]
   const { data: session } = useSession()
   const t = useTranslations("nav")
 

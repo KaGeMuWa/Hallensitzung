@@ -7,6 +7,7 @@ import {
   HomeIcon,
   UsersIcon,
   LayoutGridIcon,
+  MapIcon,
   ClipboardListIcon,
 } from "lucide-react"
 
@@ -14,6 +15,8 @@ const tabs = [
   { key: "home" as const, segment: "home", icon: HomeIcon },
   { key: "guests" as const, segment: "guests", icon: UsersIcon },
   { key: "planner" as const, segment: "planner", icon: LayoutGridIcon },
+  // Too much detail for phones
+  { key: "hall" as const, segment: "hall", icon: MapIcon, largeScreenOnly: true },
   { key: "summary" as const, segment: "summary", icon: ClipboardListIcon },
 ]
 
@@ -33,7 +36,7 @@ export function BottomNav() {
             <Link
               key={tab.key}
               href={href}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 pt-2.5 text-xs transition-colors min-h-[56px] justify-center ${
+              className={`${"largeScreenOnly" in tab ? "hidden large-screen:flex" : "flex"} flex-1 flex-col items-center gap-0.5 py-2 pt-2.5 text-xs transition-colors min-h-[56px] justify-center ${
                 isActive
                   ? "text-primary font-semibold"
                   : "text-muted-foreground"
