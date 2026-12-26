@@ -206,11 +206,13 @@
     "notSeated": "Nicht platziert",
     "seated": "Platziert",
     "guestUpdated": "Gast aktualisiert",
-    "guestAdded": "Gast hinzugefügt",
     "guestRemoved": "Gast entfernt",
     "deleteGuest": "Gast entfernen?",
     "deleteGuestDescription": "{name} wird unwiderruflich von der Gästeliste entfernt.",
-    "removeConfirm": "Entfernen"
+    "removeConfirm": "Entfernen",
+    "guestsAdded": "{count, plural, one {Gast hinzugefügt} other {# Gäste hinzugefügt}}",
+    "groupHint": "Es werden {count} Gäste mit dem Namen „{name}“ angelegt und durchnummeriert.",
+    "groupTooLarge": "Es können höchstens {max} Gäste auf einmal angelegt werden."
   },
   "login": {
     "title": "Anmelden",

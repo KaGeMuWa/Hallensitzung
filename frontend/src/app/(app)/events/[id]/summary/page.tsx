@@ -18,6 +18,7 @@ import { apiFetch } from "@/lib/api"
 import {
   migrateLayout,
   computeSeatsForTable,
+  sortPersons,
   sortTables,
   getTotalSeatCount,
 } from "@/lib/floorplan"
@@ -49,7 +50,7 @@ export default function SummaryPage() {
         apiFetch<Person[]>(`/events/${params.id}/persons`).catch(() => []),
       ])
       setEvent(e)
-      setPersons(p ?? [])
+      setPersons(sortPersons(p ?? []))
 
       try {
         const fp = await apiFetch<FloorPlan>(

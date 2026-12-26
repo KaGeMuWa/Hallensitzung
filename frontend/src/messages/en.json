@@ -206,11 +206,13 @@
     "notSeated": "Not seated",
     "seated": "Seated",
     "guestUpdated": "Guest updated",
-    "guestAdded": "Guest added",
     "guestRemoved": "Guest removed",
     "deleteGuest": "Remove guest?",
     "deleteGuestDescription": "{name} will be permanently removed from the guest list.",
-    "removeConfirm": "Remove"
+    "removeConfirm": "Remove",
+    "guestsAdded": "{count, plural, one {Guest added} other {# guests added}}",
+    "groupHint": "{count} guests named “{name}” will be added and numbered.",
+    "groupTooLarge": "At most {max} guests can be added at once."
   },
   "login": {
     "title": "Sign in",
