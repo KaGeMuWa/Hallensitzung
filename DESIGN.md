@@ -170,7 +170,9 @@ User Action → Next.js UI → fetch('/api/...') → Next.js Rewrite Proxy
 | Card        | `#141414` | Cards, header, dialogs                   |
 | Foreground  | `#f5f5f5` | Text                                     |
 
-All tokens are defined in `frontend/src/app/globals.css`. The app only has this dark design.
+All tokens are defined in `frontend/src/app/globals.css`. The table shows the dark theme, which is the default.
+Users can switch to a light theme in their profile (`[data-theme="light"]` in the same file); the choice is stored per browser.
+The logo with white lettering is for the dark theme, the one with black lettering for the light theme.
 
 **Fonts**:
 - Wordmark: DM Serif Display (serif)

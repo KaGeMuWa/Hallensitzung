@@ -56,7 +56,7 @@ export default function VerifyEmailPage() {
         )}
         {status === "success" && (
           <>
-            <CheckCircleIcon className="mb-2 size-10 text-green-400" />
+            <CheckCircleIcon className="mb-2 size-10 text-green-400 light:text-green-700" />
             <CardTitle className="text-xl">{t("verified")}</CardTitle>
             <CardDescription>{t("verifiedDescription")}</CardDescription>
           </>

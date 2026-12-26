@@ -1,12 +1,15 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { useTranslations } from "next-intl"
+import { useTheme } from "next-themes"
 import {
   CopyIcon,
   Loader2Icon,
   MonitorIcon,
+  MoonIcon,
   SmartphoneIcon,
+  SunIcon,
   ShieldCheckIcon,
   ShieldOffIcon,
   KeyRoundIcon,
@@ -45,6 +48,49 @@ import {
 import { authClient, useSession } from "@/lib/auth"
 import { useAuthErrorMessage } from "@/lib/auth-error"
 import { toast } from "sonner"
+
+// --- Appearance Card ---
+
+const noSubscription = () => () => {}
+
+function AppearanceCard() {
+  const t = useTranslations("profile")
+  const { theme, setTheme } = useTheme()
+  // The stored choice is only known in the browser
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false)
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle id="appearance-title">{t("appearanceSection")}</CardTitle>
+        <CardDescription>{t("appearanceDescription")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div role="group" aria-labelledby="appearance-title" className="flex gap-2">
+          {([
+            ["dark", MoonIcon, "themeDark"],
+            ["light", SunIcon, "themeLight"],
+          ] as const).map(([value, Icon, label]) => {
+            const active = mounted && theme === value
+            return (
+              <Button
+                key={value}
+                type="button"
+                variant={active ? "default" : "outline"}
+                className="min-h-11 flex-1 sm:flex-none sm:px-6"
+                aria-pressed={active}
+                onClick={() => setTheme(value)}
+              >
+                <Icon />
+                {t(label)}
+              </Button>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
 
 // --- Change Name Card ---
 
@@ -781,6 +827,7 @@ export default function ProfilePage() {
         <p className="text-muted-foreground">{t("subtitle")}</p>
       </div>
 
+      <AppearanceCard />
       <ChangeNameCard />
       <ChangePasswordCard />
       <TwoFactorCard />

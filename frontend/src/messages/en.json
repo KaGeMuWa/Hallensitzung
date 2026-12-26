@@ -291,7 +291,11 @@
     "revokeSession": "Sign out",
     "revokeAllSessions": "Sign out all other sessions",
     "sessionRevoked": "Session signed out",
-    "allSessionsRevoked": "All other sessions signed out"
+    "allSessionsRevoked": "All other sessions signed out",
+    "appearanceSection": "Appearance",
+    "appearanceDescription": "Choose the dark or the light design. The setting applies to this device.",
+    "themeDark": "Dark",
+    "themeLight": "Light"
   },
   "errors": {
     "loadFailed": "Failed to load",
