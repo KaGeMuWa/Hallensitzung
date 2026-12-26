@@ -105,6 +105,7 @@ PUT    /api/v1/persons/:id/seat          Assign seat
 PUT    /api/v1/persons/:id/park          Unassign seat
 DELETE /api/v1/persons/:id               Delete guest
 POST   /api/v1/persons/swap              Swap two guests' seats
+POST   /api/v1/persons/replace           Give a guest the seat of another, who is parked
 POST   /api/v1/persons/bulk-assign       Bulk seat assignment
 
 GET    /api/v1/events/:eid/groups        List groups

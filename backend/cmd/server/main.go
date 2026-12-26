@@ -80,6 +80,7 @@ func main() {
 	v1.Put("/persons/:id/park", h.Person.Park)
 	v1.Delete("/persons/:id", h.Person.Delete)
 	v1.Post("/persons/swap", h.Person.Swap)
+	v1.Post("/persons/replace", h.Person.Replace)
 	v1.Post("/persons/bulk-assign", h.Person.BulkAssign)
 
 	// Settings and seating plans: everyone reads them, admins change them

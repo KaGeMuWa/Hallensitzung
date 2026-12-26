@@ -718,6 +718,40 @@ func (q *Queries) LockFloorPlan(ctx context.Context, eventID pgtype.UUID) (Floor
 	return i, err
 }
 
+const lockPersons = `-- name: LockPersons :many
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
+`
+
+func (q *Queries) LockPersons(ctx context.Context, dollar_1 []pgtype.UUID) ([]Person, error) {
+	rows, err := q.db.Query(ctx, lockPersons, dollar_1)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Person{}
+	for rows.Next() {
+		var i Person
+		if err := rows.Scan(
+			&i.ID,
+			&i.EventID,
+			&i.Name,
+			&i.TableRef,
+			&i.SeatRef,
+			&i.Parked,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.BookedTable,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const parkPerson = `-- name: ParkPerson :one
 UPDATE persons
 SET table_ref = NULL, seat_ref = NULL, parked = TRUE, updated_at = NOW()
@@ -768,35 +802,6 @@ func (q *Queries) SetFloorPlan(ctx context.Context, arg SetFloorPlanParams) (Flo
 		&i.SeatingPlanID,
 	)
 	return i, err
-}
-
-const swapSeats = `-- name: SwapSeats :exec
-WITH person_a AS (
-    SELECT table_ref, seat_ref FROM persons WHERE persons.id = $1
-), person_b AS (
-    SELECT table_ref, seat_ref FROM persons WHERE persons.id = $2
-)
-UPDATE persons SET
-    table_ref = CASE
-        WHEN persons.id = $1 THEN (SELECT table_ref FROM person_b)
-        WHEN persons.id = $2 THEN (SELECT table_ref FROM person_a)
-    END,
-    seat_ref = CASE
-        WHEN persons.id = $1 THEN (SELECT seat_ref FROM person_b)
-        WHEN persons.id = $2 THEN (SELECT seat_ref FROM person_a)
-    END,
-    updated_at = NOW()
-WHERE persons.id IN ($1, $2)
-`
-
-type SwapSeatsParams struct {
-	ID   pgtype.UUID `json:"id"`
-	ID_2 pgtype.UUID `json:"id_2"`
-}
-
-func (q *Queries) SwapSeats(ctx context.Context, arg SwapSeatsParams) error {
-	_, err := q.db.Exec(ctx, swapSeats, arg.ID, arg.ID_2)
-	return err
 }
 
 const updateEvent = `-- name: UpdateEvent :one

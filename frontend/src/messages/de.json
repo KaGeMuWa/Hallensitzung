@@ -28,7 +28,7 @@
     "userMenu": "Benutzermenü",
     "navigation": "Navigation",
     "user": "Benutzer",
-    "home": "Start",
+    "home": "Veranstaltung",
     "guests": "Gäste",
     "planner": "Planer",
     "summary": "Übersicht",
@@ -212,7 +212,15 @@
     "removeConfirm": "Entfernen",
     "guestsAdded": "{count, plural, one {Gast hinzugefügt} other {# Gäste hinzugefügt}}",
     "groupHint": "Es werden {count} Gäste mit dem Namen „{name}“ angelegt und durchnummeriert.",
-    "groupTooLarge": "Es können höchstens {max} Gäste auf einmal angelegt werden."
+    "groupTooLarge": "Es können höchstens {max} Gäste auf einmal angelegt werden.",
+    "speech": {
+      "start": "Gast per Sprache eingeben",
+      "stop": "Aufnahme beenden",
+      "listening": "Sprechen Sie jetzt, z. B. „Max Mustermann Tisch 5“ oder „Müller 4 Personen Tisch 3“.",
+      "denied": "Das Mikrofon ist nicht freigegeben. Bitte erlauben Sie den Zugriff in den Browser-Einstellungen.",
+      "nothing": "Es wurde nichts verstanden. Bitte versuchen Sie es noch einmal.",
+      "failed": "Die Spracherkennung ist gerade nicht verfügbar."
+    }
   },
   "login": {
     "title": "Anmelden",
@@ -461,6 +469,11 @@
     "waiting": "Nicht platziert ({count})",
     "others": "Ohne passenden Tisch",
     "placed": "{count, plural, one {# Gast platziert} other {# Gäste platziert}}",
-    "notPlaced": "{count, plural, one {# Gast nicht platziert: Der gebuchte Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.} other {# Gäste nicht platziert: Ihr gebuchter Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.}}"
+    "notPlaced": "{count, plural, one {# Gast nicht platziert: Der gebuchte Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.} other {# Gäste nicht platziert: Ihr gebuchter Tisch ist voll oder nicht im Plan, oder es gibt keinen freien Platz.}}",
+    "seatName": "{table}, Platz {seat}",
+    "conflictTitle": "Platz ist besetzt",
+    "conflictDescription": "{occupant} sitzt schon an {seat}. Was soll passieren, wenn {person} dort Platz nimmt?",
+    "conflictSwap": "Plätze tauschen",
+    "conflictReplace": "{occupant} entplanen"
   }
 }

@@ -28,7 +28,7 @@
     "userMenu": "User menu",
     "navigation": "Navigation",
     "user": "User",
-    "home": "Home",
+    "home": "Event",
     "guests": "Guests",
     "planner": "Planner",
     "summary": "Summary",
@@ -212,7 +212,15 @@
     "removeConfirm": "Remove",
     "guestsAdded": "{count, plural, one {Guest added} other {# guests added}}",
     "groupHint": "{count} guests named “{name}” will be added and numbered.",
-    "groupTooLarge": "At most {max} guests can be added at once."
+    "groupTooLarge": "At most {max} guests can be added at once.",
+    "speech": {
+      "start": "Add a guest by voice",
+      "stop": "Stop recording",
+      "listening": "Speak now, e.g. “Max Mustermann table 5”.",
+      "denied": "The microphone is blocked. Please allow access in the browser settings.",
+      "nothing": "Nothing was understood. Please try again.",
+      "failed": "Speech recognition is not available right now."
+    }
   },
   "login": {
     "title": "Sign in",
@@ -461,6 +469,11 @@
     "waiting": "Not seated ({count})",
     "others": "Without a matching table",
     "placed": "{count, plural, one {# guest seated} other {# guests seated}}",
-    "notPlaced": "{count, plural, one {# guest not seated: the booked table is full or not in the plan, or there is no free seat.} other {# guests not seated: their booked table is full or not in the plan, or there is no free seat.}}"
+    "notPlaced": "{count, plural, one {# guest not seated: the booked table is full or not in the plan, or there is no free seat.} other {# guests not seated: their booked table is full or not in the plan, or there is no free seat.}}",
+    "seatName": "{table}, seat {seat}",
+    "conflictTitle": "Seat is taken",
+    "conflictDescription": "{occupant} already sits at {seat}. What should happen when {person} takes this seat?",
+    "conflictSwap": "Swap seats",
+    "conflictReplace": "Unseat {occupant}"
   }
 }
