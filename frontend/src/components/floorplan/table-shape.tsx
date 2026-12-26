@@ -22,18 +22,30 @@ export function TableShape({ table, settings, selected, problem }: TableShapePro
       {computeSeatsForTable(table, chairLength / 2 + CHAIR_GAP).map((seat) => {
         const turned = seat.edge === "left" || seat.edge === "right" ? 90 : 0
         return (
-          <rect
-            key={seat.id}
-            x={seat.x - chairWidth / 2 + 2}
-            y={seat.y - chairLength / 2}
-            width={chairWidth - 4}
-            height={chairLength}
-            rx={8}
-            transform={`rotate(${rotation + turned} ${seat.x} ${seat.y})`}
-            fill="var(--background)"
-            stroke={color}
-            strokeWidth={2}
-          />
+          <g key={seat.id}>
+            <rect
+              x={seat.x - chairWidth / 2 + 2}
+              y={seat.y - chairLength / 2}
+              width={chairWidth - 4}
+              height={chairLength}
+              rx={8}
+              transform={`rotate(${rotation + turned} ${seat.x} ${seat.y})`}
+              fill="var(--background)"
+              stroke={color}
+              strokeWidth={2}
+            />
+            <text
+              x={seat.x}
+              y={seat.y}
+              fontSize={24}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--foreground)"
+              pointerEvents="none"
+            >
+              {seat.label}
+            </text>
+          </g>
         )
       })}
       <rect

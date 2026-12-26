@@ -7,36 +7,42 @@ const EDGE_ORDER: EdgeId[] = ["top", "right", "bottom", "left"]
 /**
  * Compute seat positions for a single table.
  * Seats are distributed evenly along each edge, then rotated.
- * Numbering is clockwise starting from top-left.
+ * The result is ordered by seat number, see seatNumber.
  * seatOffset is the distance between the table edge and the seat center.
  */
 export function computeSeatsForTable(
   table: FloorPlanTable,
   seatOffset: number = SEAT_OFFSET
 ): ComputedSeat[] {
-  const seats: ComputedSeat[] = []
-  let labelCounter = 1
+  return EDGE_ORDER.flatMap((edge) => computeEdgeSeats(table, edge, seatOffset)).sort(
+    (a, b) => Number(a.label) - Number(b.label)
+  )
+}
 
-  for (const edge of EDGE_ORDER) {
-    const count = table.edges[edge].seatCount
-    if (count === 0) continue
+/**
+ * Seats are numbered from right to left, seen with the table not rotated:
+ * odd numbers at the top, even numbers at the bottom. Seats at the short ends
+ * follow after the highest of these numbers, first right, then left.
+ */
+function seatNumber(table: FloorPlanTable, edge: EdgeId, index: number): number {
+  const top = table.edges.top.seatCount
+  const bottom = table.edges.bottom.seatCount
+  // The index runs clockwise: left to right at the top, right to left at the bottom
+  if (edge === "top") return 2 * (top - 1 - index) + 1
+  if (edge === "bottom") return 2 * (index + 1)
 
-    const edgeSeats = computeEdgeSeats(table, edge, count, labelCounter, seatOffset)
-    seats.push(...edgeSeats)
-    labelCounter += count
-  }
-
-  return seats
+  const highest = Math.max(2 * top - 1, 2 * bottom, 0)
+  if (edge === "right") return highest + 1 + index
+  return highest + table.edges.right.seatCount + 1 + index
 }
 
 function computeEdgeSeats(
   table: FloorPlanTable,
   edge: EdgeId,
-  count: number,
-  startLabel: number,
   seatOffset: number
 ): ComputedSeat[] {
   const { id: tableId, x: cx, y: cy, width: w, height: h, rotation } = table
+  const count = table.edges[edge].seatCount
   const seats: ComputedSeat[] = []
 
   for (let i = 0; i < count; i++) {
@@ -54,7 +60,7 @@ function computeEdgeSeats(
       seatRef: `${edge}-${i}`,
       x: rotated.x,
       y: rotated.y,
-      label: String(startLabel + i),
+      label: String(seatNumber(table, edge, i)),
     })
   }
 

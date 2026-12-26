@@ -86,7 +86,7 @@ export interface ComputedSeat {
   seatRef: string   // "edge-index" — stored in persons.seat_ref
   x: number         // world position (after rotation)
   y: number
-  label: string     // display label (clockwise numbering)
+  label: string     // seat number shown to people
 }
 
 // ── Decorative shapes (Phase 2 stub) ────────────────────────
