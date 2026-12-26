@@ -829,16 +829,24 @@ function TableCard({
         )}
       </div>
 
-      {/* Names list */}
+      {/* Names list: three columns, filled top to bottom with six guests each.
+          Only tables with more than 18 guests need longer columns. */}
       {occupiedCount > 0 && (
-        <div className="border-t pt-2 space-y-0.5">
+        <ol
+          className="grid grid-flow-col grid-cols-3 gap-x-3 gap-y-0.5 border-t pt-2 sm:gap-x-6"
+          style={{
+            gridTemplateRows: `repeat(${Math.max(6, Math.ceil(occupiedCount / 3))}, auto)`,
+          }}
+        >
           {seatedPersons.map(({ seat, person }) => (
-            <div key={seat.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="truncate">{person.name}</span>
-              <span className="ml-auto tabular-nums text-[10px] text-muted-foreground/60">{seat.label}</span>
-            </div>
+            <li key={seat.id} className="flex min-w-0 gap-1.5 text-xs text-muted-foreground">
+              <span className="w-4 shrink-0 text-right font-medium tabular-nums text-foreground">
+                {seat.label}
+              </span>
+              <span className="min-w-0 break-words">{person.name}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
     </div>
   )
