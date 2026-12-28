@@ -129,6 +129,9 @@ const styles = StyleSheet.create({
     padding: "3 8",
     borderRadius: 3,
   },
+  honorary: {
+    color: "#1d4ed8",
+  },
   footer: {
     position: "absolute",
     bottom: 30,
@@ -140,6 +143,10 @@ const styles = StyleSheet.create({
     color: "#999",
   },
 })
+
+/** Guests of honor are named as such, prints may be black and white. */
+const guestName = (person: Person) =>
+  person.honorary ? `${person.name} (Ehrengast)` : person.name
 
 interface PDFDocumentProps {
   event: Event
@@ -227,8 +234,10 @@ function SeatingPlanDocument({
                         Platz {seat.label}
                       </Text>
                       {person ? (
-                        <Text style={styles.personName}>
-                          {person.name}
+                        <Text
+                          style={person.honorary ? [styles.personName, styles.honorary] : styles.personName}
+                        >
+                          {guestName(person)}
                         </Text>
                       ) : (
                         <Text style={styles.emptyText}>— frei —</Text>
@@ -249,8 +258,11 @@ function SeatingPlanDocument({
             </Text>
             <View style={styles.unassignedList}>
               {unassigned.map((p) => (
-                <Text key={p.id} style={styles.unassignedItem}>
-                  {p.name}
+                <Text
+                  key={p.id}
+                  style={p.honorary ? [styles.unassignedItem, styles.honorary] : styles.unassignedItem}
+                >
+                  {guestName(p)}
                 </Text>
               ))}
             </View>

@@ -24,6 +24,7 @@ type createPersonRequest struct {
 	TableRef    *string `json:"table_ref"`
 	SeatRef     *string `json:"seat_ref"`
 	BookedTable *string `json:"booked_table"`
+	Honorary    bool    `json:"honorary"`
 }
 
 func (h *PersonHandler) Create(c *fiber.Ctx) error {
@@ -63,6 +64,7 @@ func (h *PersonHandler) Create(c *fiber.Ctx) error {
 		SeatRef:     req.SeatRef,
 		Parked:      parked,
 		BookedTable: formatTableName(req.BookedTable),
+		Honorary:    req.Honorary,
 	})
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -101,6 +103,8 @@ func (h *PersonHandler) List(c *fiber.Ctx) error {
 type updatePersonRequest struct {
 	Name        string  `json:"name"`
 	BookedTable *string `json:"booked_table"`
+	// Unchanged if missing
+	Honorary *bool `json:"honorary"`
 }
 
 func (h *PersonHandler) Update(c *fiber.Ctx) error {
@@ -131,10 +135,16 @@ func (h *PersonHandler) Update(c *fiber.Ctx) error {
 		})
 	}
 
+	honorary := existing.Honorary
+	if req.Honorary != nil {
+		honorary = *req.Honorary
+	}
+
 	person, err := h.q.UpdatePerson(c.Context(), queries.UpdatePersonParams{
 		ID:          id,
 		Name:        req.Name,
 		BookedTable: formatTableName(req.BookedTable),
+		Honorary:    honorary,
 	})
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -176,6 +186,10 @@ func (h *PersonHandler) AssignSeat(c *fiber.Ctx) error {
 			"error": "Ungültige Anfrage",
 			"code":  "BAD_REQUEST",
 		})
+	}
+
+	if hasFixedSeat(existing) {
+		return fixedSeatError(c)
 	}
 
 	person, err := h.q.AssignSeat(c.Context(), queries.AssignSeatParams{

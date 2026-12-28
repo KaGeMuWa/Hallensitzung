@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import { Badge } from "@/components/ui/badge"
+import { HonoraryStar } from "@/components/honorary-star"
 import {
   DraggableGuest,
   GuestPlacement,
@@ -222,7 +223,10 @@ function TableCard({
               <span className="w-4 shrink-0 text-right font-medium tabular-nums text-foreground">
                 {seat.label}
               </span>
-              <span className="min-w-0 break-words">{person.name}</span>
+              <span className={`min-w-0 break-words ${person.honorary ? "text-honorary-text" : ""}`}>
+                {person.name}
+                {person.honorary && <HonoraryStar className="ml-1 inline size-3 align-[-1px]" />}
+              </span>
             </li>
           ))}
         </ol>
@@ -314,7 +318,9 @@ function DroppableSeat({
             ? "bg-primary/20 border-primary border-solid ring-2 ring-primary/30"
             : showSwapHighlight
               ? "bg-amber-400/20 border-amber-400 light:border-amber-600 border-solid ring-2 ring-amber-300/50"
-              : isOccupied
+              : person?.honorary
+                ? "bg-honorary/25 border-honorary text-foreground"
+                : isOccupied
                 ? "bg-primary/10 border-primary/30 text-foreground"
                 : isDragging
                   ? "bg-background border-dashed border-primary/30 text-muted-foreground"

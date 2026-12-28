@@ -219,7 +219,10 @@
       "denied": "The microphone is blocked. Please allow access in the browser settings.",
       "nothing": "Nothing was understood. Please try again.",
       "failed": "Speech recognition is not available right now."
-    }
+    },
+    "honorary": "Guest of honor",
+    "honoraryHint": "Has a fixed seat and only swaps it with other guests of honor.",
+    "honoraryNew": "Will be added as a guest of honor."
   },
   "login": {
     "title": "Sign in",
@@ -488,7 +491,12 @@
     "placeAll": "Seat all",
     "placeAllShort": "All",
     "tableLeft": "Left: {table}, {seated} of {seats} seats taken",
-    "tableRight": "Right: {table}, {seated} of {seats} seats taken"
+    "tableRight": "Right: {table}, {seated} of {seats} seats taken",
+    "honorarySeatTaken": "This seat is reserved for {name} (guest of honor).",
+    "honoraryFixed": "{name} is a guest of honor with a fixed seat and can only swap with other guests of honor. To choose another seat, remove the guest from this one first.",
+    "honoraryWaiting": "{count, plural, one {# guest of honor is} other {# guests of honor are}} still waiting for a fixed seat. Please place guests of honor by hand.",
+    "honoraryUnseat": "This guest of honor has a fixed seat.",
+    "conflictHonorary": "{occupant} already sits at {seat}. Should {person} and {occupant} swap their fixed seats?"
   },
   "hallView": {
     "title": "Hall plan",

@@ -17,6 +17,7 @@ type createGroupRequest struct {
 	Name        string  `json:"name"`
 	Count       int     `json:"count"`
 	BookedTable *string `json:"booked_table"`
+	Honorary    bool    `json:"honorary"`
 }
 
 // CreateGroup creates several guests with the same name, numbered "Müller 1",
@@ -68,6 +69,7 @@ func (h *PersonHandler) CreateGroup(c *fiber.Ctx) error {
 			Name:        fmt.Sprintf("%s %d", name, last+1+i),
 			Parked:      true,
 			BookedTable: formatTableName(req.BookedTable),
+			Honorary:    req.Honorary,
 		})
 		if err != nil {
 			return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Gäste konnten nicht erstellt werden")

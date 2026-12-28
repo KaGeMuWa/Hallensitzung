@@ -78,6 +78,14 @@ func (h *PersonHandler) BulkAssign(c *fiber.Ctx) error {
 			})
 		}
 
+		existing, err := qtx.GetPerson(c.Context(), id)
+		if err != nil {
+			return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Gast nicht gefunden: "+a.PersonID)
+		}
+		if hasFixedSeat(existing) {
+			return fixedSeatError(c)
+		}
+
 		person, err := qtx.AssignSeat(c.Context(), queries.AssignSeatParams{
 			ID:       id,
 			TableRef: &a.TableRef,

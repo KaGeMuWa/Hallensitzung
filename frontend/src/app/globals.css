@@ -9,6 +9,8 @@
 @custom-variant light (&:is([data-theme="light"] *));
 
 @theme inline {
+  --color-honorary: var(--honorary);
+  --color-honorary-text: var(--honorary-text);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -89,6 +91,9 @@
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: rgba(204, 0, 0, 0.2);
   --sidebar-ring: #CC0000;
+  /* Guests of honor: as a background with white text, and as a text color */
+  --honorary: #2563eb;
+  --honorary-text: #60a5fa;
   --plan-exit: #22c55e;
   --plan-music: #3b82f6;
 }
@@ -114,6 +119,7 @@
   --sidebar-accent: #fbeaea;
   --sidebar-accent-foreground: #171717;
   --sidebar-border: rgba(120, 0, 0, 0.2);
+  --honorary-text: #1d4ed8;
   --plan-exit: #15803d;
   --plan-music: #2563eb;
 }

@@ -10,9 +10,11 @@ import {
   MicIcon,
   PencilIcon,
   SearchIcon,
+  StarIcon,
   UserIcon,
   XIcon,
 } from "lucide-react"
+import { HonoraryStar } from "@/components/honorary-star"
 import { EventStats } from "@/components/event-stats"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -64,6 +66,7 @@ export default function GuestsPage() {
   // Quick-add form state
   const [quickName, setQuickName] = useState("")
   const [quickTable, setQuickTable] = useState("")
+  const [quickHonorary, setQuickHonorary] = useState(false)
   const [adding, setAdding] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
@@ -148,7 +151,7 @@ export default function GuestsPage() {
 
     setAdding(true)
     try {
-      const guest = { name, booked_table: table || null }
+      const guest = { name, booked_table: table || null, honorary: quickHonorary }
       const created =
         count === 1
           ? [
@@ -164,6 +167,7 @@ export default function GuestsPage() {
       setPersons((prev) => [...prev, ...created])
       setQuickName("")
       setQuickTable("")
+      setQuickHonorary(false)
       const names =
         count === 1 ? created[0].name : `${created[0].name} – ${created[created.length - 1].name}`
       toast.success(t("guestsAdded", { count }), {
@@ -199,6 +203,7 @@ export default function GuestsPage() {
         body: JSON.stringify({
           name: form.get("name"),
           booked_table: bookedRaw,
+          honorary: form.get("honorary") === "on",
         }),
       })
       setPersons((prev) =>
@@ -279,6 +284,23 @@ export default function GuestsPage() {
                   <MicIcon className={speech.listening ? "animate-pulse" : ""} />
                 </Button>
               )}
+              <Button
+                type="button"
+                variant="outline"
+                className={`size-11 shrink-0 sm:h-9 sm:w-auto ${
+                  quickHonorary
+                    ? "border-honorary bg-honorary text-white hover:bg-honorary/90 hover:text-white"
+                    : ""
+                }`}
+                aria-pressed={quickHonorary}
+                aria-label={t("honorary")}
+                title={t("honorary")}
+                disabled={adding}
+                onClick={() => setQuickHonorary(!quickHonorary)}
+              >
+                <StarIcon className={quickHonorary ? "fill-current" : ""} />
+                <span className="hidden sm:inline">{t("honorary")}</span>
+              </Button>
             </div>
             <div className="sm:w-40">
               <Label htmlFor="quick-table" className="sr-only">
@@ -305,6 +327,11 @@ export default function GuestsPage() {
           {speech.listening && (
             <p role="status" className="text-sm text-muted-foreground">
               {t("speech.listening")}
+            </p>
+          )}
+          {quickHonorary && (
+            <p role="status" className="text-sm text-honorary-text">
+              {t("honoraryNew")}
             </p>
           )}
           {!speech.listening && quickAdd.count > 1 && (
@@ -364,13 +391,20 @@ export default function GuestsPage() {
                   }}
                 >
                   {/* Avatar */}
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <UserIcon className="size-4 text-muted-foreground" />
+                  <div
+                    className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+                      person.honorary ? "bg-honorary text-white" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    <UserIcon className="size-4" />
                   </div>
 
                   {/* Name */}
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{person.name}</p>
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      <span className="truncate">{person.name}</span>
+                      {person.honorary && <HonoraryStar />}
+                    </p>
                   </div>
 
                   {/* Badges */}
@@ -453,6 +487,19 @@ export default function GuestsPage() {
                 disabled={saving}
               />
             </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="honorary"
+                defaultChecked={editPerson?.honorary}
+                disabled={saving}
+                className="size-5 shrink-0 accent-honorary"
+              />
+              <span>
+                <span className="block font-medium">{t("honorary")}</span>
+                <span className="block text-xs text-muted-foreground">{t("honoraryHint")}</span>
+              </span>
+            </label>
             <DialogFooter className="flex-row gap-2">
               {/* Delete button */}
               {editPerson && (

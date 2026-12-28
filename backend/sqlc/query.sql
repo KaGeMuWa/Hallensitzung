@@ -84,8 +84,8 @@ SELECT * FROM floor_plans WHERE event_id = $1 AND version = $2;
 -- ============================================================
 
 -- name: CreatePerson :one
-INSERT INTO persons (event_id, name, table_ref, seat_ref, parked, booked_table)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO persons (event_id, name, table_ref, seat_ref, parked, booked_table, honorary)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetPerson :one
@@ -106,7 +106,7 @@ ORDER BY name;
 
 -- name: UpdatePerson :one
 UPDATE persons
-SET name = $2, booked_table = $3, updated_at = NOW()
+SET name = $2, booked_table = $3, honorary = $4, updated_at = NOW()
 WHERE id = $1
 RETURNING *;
 

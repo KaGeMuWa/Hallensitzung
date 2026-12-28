@@ -88,7 +88,9 @@ export function NeighborTable({ side, table, neighbor, seatPersonMap }: Neighbor
                 key={seat.id}
                 title={person?.name}
                 className={`absolute flex items-center justify-center overflow-hidden rounded-[4px] border ${
-                  person
+                  person?.honorary
+                    ? "border-honorary/60 bg-honorary/30 font-medium text-foreground"
+                    : person
                     ? "border-primary/40 bg-primary/20 font-medium text-foreground"
                     : "border-dashed border-border text-muted-foreground"
                 }`}
