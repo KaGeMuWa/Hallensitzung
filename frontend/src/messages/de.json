@@ -119,7 +119,7 @@
     },
     "setup": {
       "planTitle": "Bestuhlungsplan wählen",
-      "planDescription": "Die Tische kommen aus dem gewählten Plan. Änderungen am Plan sind nur in den Einstellungen möglich.",
+      "planDescription": "Die Tische kommen aus dem gewählten Plan. Änderungen am Plan sind nur in den Einstellungen möglich und gelten dann auch hier.",
       "planConfirmTitle": "Plan übernehmen?",
       "planConfirmDescription": "Die Tische dieser Veranstaltung werden durch „{name}“ ersetzt. Gäste behalten ihren Platz, wenn es Tisch und Platznummer auch im neuen Plan gibt. Alle anderen müssen neu platziert werden.",
       "planApply": "Übernehmen",
@@ -466,7 +466,11 @@
     "addMusic": "Musikbereich",
     "music": "Musik",
     "inMusic": "im Bereich der Musik",
-    "musicMisplaced": "Der Musikbereich ragt aus dem Saal oder über Bühnenkante oder Treppe."
+    "musicMisplaced": "Der Musikbereich ragt aus dem Saal oder über Bühnenkante oder Treppe.",
+    "eventsUpdated": "{count, plural, one {Auch # Veranstaltung mit diesem Plan ist angepasst.} other {Auch # Veranstaltungen mit diesem Plan sind angepasst.}}",
+    "affectedTitle": "Gäste verlieren ihren Platz",
+    "affectedDescription": "{count, plural, one {# platzierter Gast sitzt} other {# platzierte Gäste sitzen}} in anstehenden Veranstaltungen an einem Platz, den es im geänderten Plan nicht mehr gibt. Nach dem Speichern {count, plural, one {muss er} other {müssen sie}} neu platziert werden.",
+    "affectedSave": "Trotzdem speichern"
   },
   "planner": {
     "waiting": "Nicht platziert ({count})",
@@ -482,7 +486,9 @@
     "guestsSeated": "Platziert",
     "freeSeats": "Freie Plätze",
     "placeAll": "Alle platzieren",
-    "placeAllShort": "Alle"
+    "placeAllShort": "Alle",
+    "tableLeft": "Links: {table}, {seated} von {seats} Plätzen belegt",
+    "tableRight": "Rechts: {table}, {seated} von {seats} Plätzen belegt"
   },
   "hallView": {
     "title": "Hallenplan",

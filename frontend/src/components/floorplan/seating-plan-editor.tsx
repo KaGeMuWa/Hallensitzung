@@ -96,6 +96,7 @@ interface SeatingPlanEditorProps {
 
 export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
   const t = useTranslations("planEditor")
+  const tf = useTranslations("floorplan.setup")
   const ts = useTranslations("settings")
   const tc = useTranslations("common")
   const te = useTranslations("errors")
@@ -111,6 +112,8 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
   const [saving, setSaving] = useState(false)
   const [rowsOpen, setRowsOpen] = useState(false)
   const [discardOpen, setDiscardOpen] = useState(false)
+  // Number of guests who would lose their seat by saving
+  const [affectedGuests, setAffectedGuests] = useState<number | null>(null)
   // Offset between the pointer and the center of the dragged item
   const drag = useRef<{ id: string; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null>(null)
 
@@ -258,21 +261,37 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
 
   // ── Saving ──────────────────────────────────────────────────
 
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault()
+  /** Also changes the events that use the plan. Asks first if guests would lose their seat. */
+  async function save(unseatGuests: boolean) {
     setSaving(true)
     try {
-      const saved = await apiFetch<SeatingPlan>(`/seating-plans/${plan.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ name, layout: { tables, music }, version }),
-      })
+      const saved = await apiFetch<SeatingPlan & { updated_events: number; unseated: number }>(
+        `/seating-plans/${plan.id}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            name,
+            layout: { tables, music },
+            version,
+            unseat_guests: unseatGuests,
+          }),
+        }
+      )
       setName(saved.name)
       setVersion(saved.version)
       setDirty(false)
-      toast.success(t("saved"))
+      toast.success(t("saved"), {
+        description:
+          saved.updated_events > 0 ? t("eventsUpdated", { count: saved.updated_events }) : undefined,
+      })
+      if (saved.unseated > 0) toast.warning(tf("planUnseated", { count: saved.unseated }))
     } catch (err) {
-      const conflict = (err as { status?: number }).status === 409
-      toast.error(conflict ? t("conflict") : te("saveFailed"))
+      const { status, code } = err as { status?: number; code?: string }
+      if (code === "GUESTS_AFFECTED") {
+        setAffectedGuests((err as { body: { unseated: number } }).body.unseated)
+      } else {
+        toast.error(status === 409 ? t("conflict") : te("saveFailed"))
+      }
     } finally {
       setSaving(false)
     }
@@ -291,7 +310,12 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
   // Inert while saving, so that no edit is mistaken for a saved one
   return (
     <div className="space-y-4 p-4 md:p-6" inert={saving}>
-      <form onSubmit={handleSave} className="flex items-end gap-2">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          save(false)
+        }}
+        className="flex items-end gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -458,6 +482,31 @@ export function SeatingPlanEditor({ plan, settings }: SeatingPlanEditorProps) {
           setRowsOpen(false)
         }}
       />
+
+      <AlertDialog
+        open={affectedGuests !== null}
+        onOpenChange={(open) => !open && setAffectedGuests(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("affectedTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("affectedDescription", { count: affectedGuests ?? 0 })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setAffectedGuests(null)
+                save(true)
+              }}
+            >
+              {t("affectedSave")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <AlertDialogContent>

@@ -119,7 +119,7 @@
     },
     "setup": {
       "planTitle": "Choose a seating plan",
-      "planDescription": "The tables come from the chosen plan. The plan itself can only be changed in the settings.",
+      "planDescription": "The tables come from the chosen plan. The plan can only be changed in the settings, changes then apply here as well.",
       "planConfirmTitle": "Use this plan?",
       "planConfirmDescription": "The tables of this event will be replaced by “{name}”. Guests keep their seat if the new plan has the same table and seat number. All others must be seated again.",
       "planApply": "Use plan",
@@ -466,7 +466,11 @@
     "addMusic": "Music area",
     "music": "Music",
     "inMusic": "in the music area",
-    "musicMisplaced": "The music area reaches out of the hall or across the stage edge or stairs."
+    "musicMisplaced": "The music area reaches out of the hall or across the stage edge or stairs.",
+    "eventsUpdated": "{count, plural, one {# event with this plan was updated as well.} other {# events with this plan were updated as well.}}",
+    "affectedTitle": "Guests lose their seat",
+    "affectedDescription": "{count, plural, one {# seated guest of an upcoming event has} other {# seated guests of upcoming events have}} a seat that no longer exists in the changed plan. After saving, {count, plural, one {the guest needs} other {they need}} a new seat.",
+    "affectedSave": "Save anyway"
   },
   "planner": {
     "waiting": "Not seated ({count})",
@@ -482,7 +486,9 @@
     "guestsSeated": "Seated",
     "freeSeats": "Free seats",
     "placeAll": "Seat all",
-    "placeAllShort": "All"
+    "placeAllShort": "All",
+    "tableLeft": "Left: {table}, {seated} of {seats} seats taken",
+    "tableRight": "Right: {table}, {seated} of {seats} seats taken"
   },
   "hallView": {
     "title": "Hall plan",

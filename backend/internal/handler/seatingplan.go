@@ -8,17 +8,20 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jgotz/platzhalter/backend/internal/db/queries"
 )
 
 const maxPlanTables = 500
 
 type SeatingPlanHandler struct {
-	q *queries.Queries
+	q    *queries.Queries
+	pool *pgxpool.Pool
+	sse  *SSEHandler
 }
 
-func NewSeatingPlanHandler(q *queries.Queries) *SeatingPlanHandler {
-	return &SeatingPlanHandler{q: q}
+func NewSeatingPlanHandler(q *queries.Queries, pool *pgxpool.Pool, sse *SSEHandler) *SeatingPlanHandler {
+	return &SeatingPlanHandler{q: q, pool: pool, sse: sse}
 }
 
 // seatingPlanResponse emits Layout as raw JSON, see floorPlanResponse.
@@ -42,10 +45,18 @@ func toSeatingPlanResponse(p queries.SeatingPlan) seatingPlanResponse {
 	}
 }
 
+type updatedSeatingPlanResponse struct {
+	seatingPlanResponse
+	UpdatedEvents int `json:"updated_events"`
+	Unseated      int `json:"unseated"`
+}
+
 type seatingPlanRequest struct {
 	Name    string          `json:"name"`
 	Layout  json.RawMessage `json:"layout"`
 	Version int32           `json:"version"`
+	// Save even if guests of upcoming events lose their seat
+	UnseatGuests bool `json:"unseat_guests"`
 }
 
 func planNameValid(name string) bool {
@@ -157,7 +168,14 @@ func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 		return planError(c, fiber.StatusBadRequest, "VALIDATION_ERROR", "Ungültiger Tischplan")
 	}
 
-	plan, err := h.q.UpdateSeatingPlan(c.Context(), queries.UpdateSeatingPlanParams{
+	tx, err := h.pool.Begin(c.Context())
+	if err != nil {
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Interner Fehler")
+	}
+	defer tx.Rollback(c.Context())
+	q := h.q.WithTx(tx)
+
+	plan, err := q.UpdateSeatingPlan(c.Context(), queries.UpdateSeatingPlanParams{
 		ID:      id,
 		Name:    name,
 		Layout:  []byte(req.Layout),
@@ -165,7 +183,7 @@ func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Either the plan is gone or someone else saved it in the meantime
-		if _, err := h.q.GetSeatingPlan(c.Context(), id); err != nil {
+		if _, err := q.GetSeatingPlan(c.Context(), id); err != nil {
 			return planError(c, fiber.StatusNotFound, "NOT_FOUND", "Bestuhlungsplan nicht gefunden")
 		}
 		return planError(c, fiber.StatusConflict, "VERSION_CONFLICT", "Der Bestuhlungsplan wurde von einem anderen Benutzer geändert")
@@ -173,7 +191,32 @@ func (h *SeatingPlanHandler) Update(c *fiber.Ctx) error {
 	if err != nil {
 		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Bestuhlungsplan konnte nicht gespeichert werden")
 	}
-	return c.JSON(toSeatingPlanResponse(plan))
+
+	// The events hold a copy of the tables
+	floorPlans, unseated, err := updateEventsOfPlan(c.Context(), q, plan)
+	if err != nil {
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Veranstaltungen konnten nicht angepasst werden")
+	}
+	if unseated > 0 && !req.UnseatGuests {
+		// Nothing is saved until the user agrees
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"error":    "Platzierte Gäste würden ihren Platz verlieren",
+			"code":     "GUESTS_AFFECTED",
+			"unseated": unseated,
+		})
+	}
+	if err := tx.Commit(c.Context()); err != nil {
+		return planError(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "Interner Fehler")
+	}
+
+	for _, fp := range floorPlans {
+		h.sse.Broadcast(uuidToString(fp.EventID), "floorplan_updated", fiber.Map{"version": fp.Version})
+	}
+	return c.JSON(updatedSeatingPlanResponse{
+		seatingPlanResponse: toSeatingPlanResponse(plan),
+		UpdatedEvents:       len(floorPlans),
+		Unseated:            unseated,
+	})
 }
 
 func (h *SeatingPlanHandler) Delete(c *fiber.Ctx) error {

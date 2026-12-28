@@ -151,6 +151,46 @@ func applySeatingPlan(ctx context.Context, q *queries.Queries, eventID, planID p
 	if err != nil {
 		return none, 0, err
 	}
+	return copyPlanToEvent(ctx, q, eventID, plan, newTables, settings)
+}
+
+// updateEventsOfPlan gives all upcoming events that use a seating plan its
+// current tables. Past events keep the tables they took place with. It returns
+// the new floor plans and the number of guests who lost their seat. It must run
+// inside a transaction.
+func updateEventsOfPlan(ctx context.Context, q *queries.Queries, plan queries.SeatingPlan) ([]queries.FloorPlan, int, error) {
+	eventIDs, err := q.ListUpcomingEventsWithSeatingPlan(ctx, plan.ID)
+	if err != nil || len(eventIDs) == 0 {
+		return nil, 0, err
+	}
+	tables, err := parseTables(plan.Layout)
+	if err != nil {
+		return nil, 0, err
+	}
+	settings, err := q.GetSettings(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	floorPlans := make([]queries.FloorPlan, 0, len(eventIDs))
+	total := 0
+	for _, eventID := range eventIDs {
+		floorPlan, unseated, err := copyPlanToEvent(ctx, q, eventID, plan, tables, settings)
+		if err != nil {
+			return nil, 0, err
+		}
+		floorPlans = append(floorPlans, floorPlan)
+		total += unseated
+	}
+	return floorPlans, total, nil
+}
+
+// copyPlanToEvent does the work for applySeatingPlan and updateEventsOfPlan.
+func copyPlanToEvent(
+	ctx context.Context, q *queries.Queries, eventID pgtype.UUID,
+	plan queries.SeatingPlan, newTables []layoutTable, settings queries.Setting,
+) (queries.FloorPlan, int, error) {
+	var none queries.FloorPlan
+
 	layout, err := eventLayout(plan.Layout, settings)
 	if err != nil {
 		return none, 0, err
@@ -167,7 +207,7 @@ func applySeatingPlan(ctx context.Context, q *queries.Queries, eventID, planID p
 	floorPlan, err := q.SetFloorPlan(ctx, queries.SetFloorPlanParams{
 		EventID:       eventID,
 		Layout:        layout,
-		SeatingPlanID: planID,
+		SeatingPlanID: plan.ID,
 	})
 	if err != nil {
 		return none, 0, err
