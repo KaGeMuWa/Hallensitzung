@@ -153,9 +153,8 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
   )
 
-  const fetchData = useCallback(() => {
-    setLoading(true)
-    Promise.all([
+  const loadBoard = useCallback(() => {
+    return Promise.all([
       apiFetch<Person[]>(`/events/${params.id}/persons`),
       apiFetch<FloorPlan>(`/events/${params.id}/floorplan`).catch(() => null),
     ])
@@ -167,12 +166,25 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
         }
       })
       .catch(() => toast.error(te("loadFailed")))
-      .finally(() => setLoading(false))
   }, [params.id, te])
+
+  const fetchData = useCallback(() => {
+    setLoading(true)
+    loadBoard().finally(() => setLoading(false))
+  }, [loadBoard])
 
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  // The seating plan or the guests may have been changed in another tab or by someone else
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") loadBoard()
+    }
+    document.addEventListener("visibilitychange", refresh)
+    return () => document.removeEventListener("visibilitychange", refresh)
+  }, [loadBoard])
 
   // Build lookup maps
   const seatPersonMap = useMemo(() => {

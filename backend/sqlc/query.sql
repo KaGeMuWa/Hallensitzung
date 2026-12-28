@@ -69,6 +69,13 @@ SET layout = $2, seating_plan_id = $3, version = version + 1, updated_at = NOW()
 WHERE event_id = $1
 RETURNING *;
 
+-- name: ListUpcomingEventsWithSeatingPlan :many
+SELECT e.id FROM events e
+JOIN floor_plans f ON f.event_id = e.id
+WHERE f.seating_plan_id = $1
+  AND (e.event_date IS NULL OR e.event_date >= CURRENT_DATE)
+ORDER BY e.id;
+
 -- name: GetFloorPlanWithVersion :one
 SELECT * FROM floor_plans WHERE event_id = $1 AND version = $2;
 

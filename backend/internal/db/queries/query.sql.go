@@ -653,6 +653,34 @@ func (q *Queries) ListSeatingPlans(ctx context.Context) ([]SeatingPlan, error) {
 	return items, nil
 }
 
+const listUpcomingEventsWithSeatingPlan = `-- name: ListUpcomingEventsWithSeatingPlan :many
+SELECT e.id FROM events e
+JOIN floor_plans f ON f.event_id = e.id
+WHERE f.seating_plan_id = $1
+  AND (e.event_date IS NULL OR e.event_date >= CURRENT_DATE)
+ORDER BY e.id
+`
+
+func (q *Queries) ListUpcomingEventsWithSeatingPlan(ctx context.Context, seatingPlanID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listUpcomingEventsWithSeatingPlan, seatingPlanID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, name, email, "emailVerified", image, role, "createdAt", "updatedAt"
 FROM "user"

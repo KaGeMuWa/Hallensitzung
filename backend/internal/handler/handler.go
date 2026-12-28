@@ -28,6 +28,6 @@ func NewHandlers(pool *pgxpool.Pool) *Handlers {
 		Admin:       NewAdminHandler(q),
 		SSE:         sse,
 		Settings:    NewSettingsHandler(q),
-		SeatingPlan: NewSeatingPlanHandler(q),
+		SeatingPlan: NewSeatingPlanHandler(q, pool, sse),
 	}
 }

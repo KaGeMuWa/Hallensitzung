@@ -97,6 +97,7 @@ export async function apiFetch<T>(
     );
     (error as any).status = res.status;
     (error as any).code = body?.code;
+    (error as any).body = body;
     throw error;
   }
 
