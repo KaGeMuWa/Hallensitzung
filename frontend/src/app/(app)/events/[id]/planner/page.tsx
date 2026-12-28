@@ -8,7 +8,9 @@ import {
   SeatName,
   useSeat,
 } from "@/components/planner/guest-placement"
+import { NeighborLink, NeighborTable, tableCardId } from "@/components/planner/neighbor-table"
 import { computeSeatsForTable, getTotalSeatCount } from "@/lib/floorplan"
+import { findNeighbors, type Neighbors } from "@/lib/floorplan/neighbors"
 import type { ComputedSeat, EdgeId, FloorPlanTable, Person } from "@/lib/types"
 
 // ── Page ──────────────────────────────────────────────────────
@@ -22,6 +24,7 @@ export default function PlannerPage() {
             <TableCard
               key={table.id}
               table={table}
+              neighbors={findNeighbors(table, layout.tables)}
               waiting={waiting.get(table.id) ?? []}
               seatPersonMap={seatPersonMap}
               isDragging={isDragging}
@@ -39,6 +42,7 @@ export default function PlannerPage() {
 
 function TableCard({
   table,
+  neighbors,
   waiting,
   seatPersonMap,
   isDragging,
@@ -46,6 +50,8 @@ function TableCard({
   onSeatClick,
 }: {
   table: FloorPlanTable
+  /** The tables next to it in the hall */
+  neighbors: Neighbors
   /** Guests who booked this table but have no seat yet */
   waiting: Person[]
   seatPersonMap: Map<string, Person>
@@ -75,7 +81,11 @@ function TableCard({
   const occupiedCount = seatedPersons.length
 
   return (
-    <div className="rounded-xl border bg-card p-4 space-y-3">
+    <div
+      id={tableCardId(table.id)}
+      // Keeps clear of the fixed rows when a neighbor jumps here
+      className="scroll-mt-[calc(var(--top-bar-height)+4.5rem)] space-y-3 rounded-xl border bg-card p-4"
+    >
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">{table.label}</h3>
         <Badge
@@ -86,66 +96,100 @@ function TableCard({
         </Badge>
       </div>
 
+      {(neighbors.left || neighbors.right) && (
+        <div className="flex gap-4 lg:hidden">
+          {neighbors.left && (
+            <NeighborLink side="left" neighbor={neighbors.left} seatPersonMap={seatPersonMap} />
+          )}
+          {neighbors.right && (
+            <NeighborLink side="right" neighbor={neighbors.right} seatPersonMap={seatPersonMap} />
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-4 md:flex-row">
-        {/* The table is as wide as its longer row of chairs; long rows scroll on small screens */}
-        <div className="min-w-0 flex-1 overflow-x-auto p-0.5">
-          <div className="mx-auto grid w-max grid-cols-[auto_auto_auto] items-center gap-1.5">
-            {topSeats.length > 0 && (
-              <div className="col-start-2 row-start-1">
-                <SeatRow
-                  seats={topSeats}
-                  tableId={table.id}
-                  seatPersonMap={seatPersonMap}
-                  isDragging={isDragging}
-                  overSeatId={overSeatId}
-                  onSeatClick={onSeatClick}
-                />
-              </div>
+        {/* The outer parts are equally wide, so the table stays in the middle */}
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-4">
+          <div className="hidden min-w-0 flex-1 justify-end lg:flex">
+            {neighbors.left && (
+              <NeighborTable
+                side="left"
+                table={table}
+                neighbor={neighbors.left}
+                seatPersonMap={seatPersonMap}
+              />
             )}
-            {leftSeats.length > 0 && (
-              <div className="col-start-1 row-start-2 flex flex-col gap-1.5">
-                {leftSeats.map((seat) => (
-                  <DroppableSeat
-                    key={seat.id}
-                    seat={seat}
+          </div>
+          {/* The table is as wide as its longer row of chairs; long rows scroll on small screens */}
+          <div className="min-w-0 overflow-x-auto p-0.5">
+            <div className="mx-auto grid w-max grid-cols-[auto_auto_auto] items-center gap-1.5">
+              {topSeats.length > 0 && (
+                <div className="col-start-2 row-start-1">
+                  <SeatRow
+                    seats={topSeats}
                     tableId={table.id}
                     seatPersonMap={seatPersonMap}
                     isDragging={isDragging}
-                    isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
-                    onClick={() => onSeatClick(seat)}
+                    overSeatId={overSeatId}
+                    onSeatClick={onSeatClick}
                   />
-                ))}
+                </div>
+              )}
+              {leftSeats.length > 0 && (
+                <div className="col-start-1 row-start-2 flex flex-col gap-1.5">
+                  {leftSeats.map((seat) => (
+                    <DroppableSeat
+                      key={seat.id}
+                      seat={seat}
+                      tableId={table.id}
+                      seatPersonMap={seatPersonMap}
+                      isDragging={isDragging}
+                      isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
+                      onClick={() => onSeatClick(seat)}
+                    />
+                  ))}
+                </div>
+              )}
+              <div className="col-start-2 row-start-2 flex h-10 min-w-[120px] items-center justify-center rounded-lg border border-border bg-muted">
+                <span className="text-xs font-medium text-muted-foreground">{table.label}</span>
               </div>
-            )}
-            <div className="col-start-2 row-start-2 flex h-10 min-w-[120px] items-center justify-center rounded-lg border border-border bg-muted">
-              <span className="text-xs font-medium text-muted-foreground">{table.label}</span>
+              {rightSeats.length > 0 && (
+                <div className="col-start-3 row-start-2 flex flex-col gap-1.5">
+                  {rightSeats.map((seat) => (
+                    <DroppableSeat
+                      key={seat.id}
+                      seat={seat}
+                      tableId={table.id}
+                      seatPersonMap={seatPersonMap}
+                      isDragging={isDragging}
+                      isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
+                      onClick={() => onSeatClick(seat)}
+                    />
+                  ))}
+                </div>
+              )}
+              {bottomSeats.length > 0 && (
+                <div className="col-start-2 row-start-3">
+                  <SeatRow
+                    seats={bottomSeats}
+                    tableId={table.id}
+                    seatPersonMap={seatPersonMap}
+                    isDragging={isDragging}
+                    overSeatId={overSeatId}
+                    onSeatClick={onSeatClick}
+                  />
+                </div>
+              )}
             </div>
-            {rightSeats.length > 0 && (
-              <div className="col-start-3 row-start-2 flex flex-col gap-1.5">
-                {rightSeats.map((seat) => (
-                  <DroppableSeat
-                    key={seat.id}
-                    seat={seat}
-                    tableId={table.id}
-                    seatPersonMap={seatPersonMap}
-                    isDragging={isDragging}
-                    isOver={overSeatId === `seat:${table.id}:${seat.seatRef}`}
-                    onClick={() => onSeatClick(seat)}
-                  />
-                ))}
-              </div>
-            )}
-            {bottomSeats.length > 0 && (
-              <div className="col-start-2 row-start-3">
-                <SeatRow
-                  seats={bottomSeats}
-                  tableId={table.id}
-                  seatPersonMap={seatPersonMap}
-                  isDragging={isDragging}
-                  overSeatId={overSeatId}
-                  onSeatClick={onSeatClick}
-                />
-              </div>
+          </div>
+          <div className="hidden min-w-0 flex-1 justify-start lg:flex">
+            {neighbors.right && (
+              <NeighborTable
+                side="right"
+                table={table}
+                neighbor={neighbors.right}
+                seatPersonMap={seatPersonMap}
+              />
             )}
           </div>
         </div>
