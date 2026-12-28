@@ -278,6 +278,7 @@ function WaitingGuests({
 }
 
 function WaitingGuest({ person, width, height }: { person: Person; width: number; height: number }) {
+  const guestTitle = useGuestTitle()
   const { attributes, listeners, setNodeRef, isDragging } = useWaitingGuest(person)
   return (
     <div className={width < 12 ? "p-[0.5px]" : "p-px"} style={{ width, height }}>
@@ -285,9 +286,11 @@ function WaitingGuest({ person, width, height }: { person: Person; width: number
         ref={setNodeRef}
         {...listeners}
         {...attributes}
-        aria-label={person.name}
-        title={person.name}
-        className={`flex size-full cursor-grab touch-manipulation items-center justify-center overflow-hidden rounded-[3px] bg-amber-400 font-medium text-black ${
+        aria-label={guestTitle(person)}
+        title={guestTitle(person)}
+        className={`flex size-full cursor-grab touch-manipulation items-center justify-center overflow-hidden rounded-[3px] font-medium ${
+          person.honorary ? "bg-honorary text-white" : "bg-amber-400 text-black"
+        } ${
           isDragging ? "opacity-30" : ""
         }`}
       >
@@ -295,6 +298,13 @@ function WaitingGuest({ person, width, height }: { person: Person; width: number
       </div>
     </div>
   )
+}
+
+/** Name for tooltips and screen readers; guests of honor are not only told by their color. */
+function useGuestTitle() {
+  const t = useTranslations("guests")
+  return (person: Person) =>
+    person.honorary ? `${person.name} (${t("honorary")})` : person.name
 }
 
 // ── Seat ──────────────────────────────────────────────────────
@@ -321,15 +331,17 @@ function HallSeat({
   onClick: () => void
 }) {
   const t = useTranslations("hallView")
+  const guestTitle = useGuestTitle()
   const { setNodeRef, dragProps, isSeatDragging } = useSeat(table.id, seat, person)
   const label = t("seat", {
     table: table.label,
     seat: seat.label,
-    guest: person?.name ?? t("free"),
+    guest: person ? guestTitle(person) : t("free"),
   })
 
   let look = "border-muted-foreground bg-background text-muted-foreground hover:bg-accent"
-  if (person) look = "cursor-grab border-primary bg-primary text-primary-foreground"
+  if (person?.honorary) look = "cursor-grab border-honorary bg-honorary text-white"
+  else if (person) look = "cursor-grab border-primary bg-primary text-primary-foreground"
   else if (isDragging) look = "border-primary bg-background text-muted-foreground"
   if (isOver && !isSeatDragging) {
     look = person

@@ -11,6 +11,7 @@ import {
   CircleOffIcon,
   Grid2x2Icon,
 } from "lucide-react"
+import { HonoraryStar } from "@/components/honorary-star"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -223,8 +224,13 @@ export default function SummaryPage() {
                             {seat.label}
                           </span>
                           {person ? (
-                            <span className="text-sm truncate">
-                              {person.name}
+                            <span
+                              className={`flex min-w-0 items-center gap-1.5 text-sm ${
+                                person.honorary ? "text-honorary-text" : ""
+                              }`}
+                            >
+                              <span className="truncate">{person.name}</span>
+                              {person.honorary && <HonoraryStar />}
                             </span>
                           ) : (
                             <span className="text-sm text-muted-foreground/50 italic">
@@ -256,6 +262,7 @@ export default function SummaryPage() {
                     key={person.id}
                     className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-sm"
                   >
+                    {person.honorary && <HonoraryStar />}
                     {person.name}
                   </div>
                 ))}

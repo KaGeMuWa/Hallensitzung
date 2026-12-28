@@ -61,6 +61,7 @@ type Person struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	BookedTable *string            `json:"booked_table"`
+	Honorary    bool               `json:"honorary"`
 }
 
 type SeatingPlan struct {

@@ -32,7 +32,9 @@ import {
   useDraggable,
   pointerWithin,
   rectIntersection,
+  type CollisionDetection,
   type DragStartEvent,
+  type Modifier,
   type DragEndEvent,
   type DragOverEvent,
 } from "@dnd-kit/core"
@@ -58,6 +60,7 @@ import {
   sortPersons,
   sortTables,
 } from "@/lib/floorplan"
+import { HonoraryStar } from "@/components/honorary-star"
 import { EventStats } from "@/components/event-stats"
 import { SeatingPlanPicker } from "@/components/floorplan/seating-plan-picker"
 import type {
@@ -83,6 +86,27 @@ interface DragDataSeat {
 }
 
 type DragData = DragDataPerson | DragDataSeat
+
+/** The pointer decides: the dragged guest can be wider than several seats. */
+const seatBelowPointer: CollisionDetection = (args) => {
+  const below = pointerWithin(args)
+  return below.length > 0 ? below : rectIntersection(args)
+}
+
+/** Moves the corner of the dragged guest to the pointer, wherever the guest was picked up. */
+const attachToPointer: Modifier = ({ activatorEvent, activeNodeRect, transform }) => {
+  if (!activatorEvent || !activeNodeRect) return transform
+  const point =
+    "touches" in activatorEvent
+      ? (activatorEvent as TouchEvent).touches[0]
+      : (activatorEvent as MouseEvent)
+  if (!point) return transform
+  return {
+    ...transform,
+    x: transform.x + point.clientX - activeNodeRect.left,
+    y: transform.y + point.clientY - activeNodeRect.top,
+  }
+}
 
 // ── GuestPlacement ────────────────────────────────────────────
 
@@ -202,6 +226,9 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
     [persons]
   )
 
+  // Seats of guests of honor are chosen by hand, see autoPlace
+  const placeable = unassigned.filter((p) => !p.honorary)
+
   const tables = layout?.tables ?? []
 
   // Guests who still need a seat wait next to the table they booked
@@ -227,9 +254,22 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
     setActiveDrag(data)
   }
 
+  /** Guests of honor keep their seats and only swap them among each other. */
+  function canDrop(drag: DragData, occupant: Person | undefined) {
+    if (drag.type === "person") return !occupant
+    if (drag.person.honorary) return !!occupant?.honorary
+    return !occupant?.honorary
+  }
+
+  function occupantOf(dropId: string | undefined) {
+    return dropId?.startsWith("seat:") ? seatPersonMap.get(dropId.slice("seat:".length)) : undefined
+  }
+
   function handleDragOver(event: DragOverEvent) {
-    const overId = event.over?.id as string | null
-    setOverSeatId(overId ?? null)
+    const overId = event.over?.id as string | undefined
+    // Highlight only seats that accept the guest
+    const accepted = overId && activeDrag && canDrop(activeDrag, occupantOf(overId))
+    setOverSeatId(accepted ? overId : null)
   }
 
   async function handleDragEnd(event: DragEndEvent) {
@@ -247,16 +287,23 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
     const targetKey = `${targetTableId}:${targetSeatRef}`
     const existingPerson = seatPersonMap.get(targetKey)
 
+    if (existingPerson?.id === dragData.person.id) return
+    if (!canDrop(dragData, existingPerson)) {
+      if (existingPerson?.honorary) {
+        toast.info(tp("honorarySeatTaken", { name: existingPerson.name }))
+      } else if (dragData.type === "seated-person") {
+        toast.info(tp("honoraryFixed", { name: dragData.person.name }))
+      }
+      return
+    }
+
     if (dragData.type === "person") {
-      // Dragging unassigned person to a seat
-      if (existingPerson) return // seat occupied, ignore
+      // Dragging unassigned person to a free seat
       await assignPerson(dragData.person.id, targetTableId, targetSeatRef)
     } else if (dragData.type === "seated-person") {
       if (existingPerson) {
         // Ask what should happen to the guest on that seat
-        if (existingPerson.id !== dragData.person.id) {
-          setConflict({ person: dragData.person, occupant: existingPerson })
-        }
+        setConflict({ person: dragData.person, occupant: existingPerson })
       } else {
         // Move seated person to empty seat
         await assignPerson(dragData.person.id, targetTableId, targetSeatRef)
@@ -317,7 +364,7 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
     const assignments = autoPlace(unassigned, tables, (tableId, seatRef) =>
       seatPersonMap.has(`${tableId}:${seatRef}`)
     )
-    const left = unassigned.length - assignments.length
+    const left = placeable.length - assignments.length
     if (assignments.length === 0) {
       toast.warning(tp("notPlaced", { count: left }))
       return
@@ -340,6 +387,8 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
       )
       toast.success(tp("placed", { count: assignments.length }))
       if (left > 0) toast.warning(tp("notPlaced", { count: left }))
+      const honorary = unassigned.length - placeable.length
+      if (honorary > 0) toast.info(tp("honoraryWaiting", { count: honorary }))
     } catch (err) {
       toast.error(err instanceof Error ? err.message : te("placeFailed"))
       // Someone else may have changed the seats in the meantime
@@ -420,8 +469,7 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
   return (
     <DndContext
       sensors={sensors}
-      // Seats in the hall can be smaller than the dragged guest
-      collisionDetection={inHall ? pointerWithin : rectIntersection}
+      collisionDetection={seatBelowPointer}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
@@ -438,7 +486,7 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
         {/* Stays visible below the top bar while the tables scroll */}
         <div className={inHall ? "shrink-0" : "sticky top-(--top-bar-height) z-20"}>
           <EventStats persons={persons} chairs={chairCount}>
-            {unassigned.length > 0 && hasEmptySeat && (
+            {placeable.length > 0 && hasEmptySeat && (
               <Button
                 className="min-h-11 shrink-0"
                 aria-label={tp("placeAll")}
@@ -540,15 +588,23 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
       </div>
 
       {/* Drag overlay */}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={null} modifiers={[attachToPointer]}>
         {activeDrag && inHall && (
           // Above the pointer, so that the seat below stays visible
-          <div className="pointer-events-none w-max -translate-y-[130%] rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-lg">
+          <div
+            className={`pointer-events-none w-max -translate-x-1/2 -translate-y-[130%] rounded-lg px-3 py-2 text-sm font-medium text-white shadow-lg ${
+              activeDrag.person.honorary ? "bg-honorary" : "bg-primary"
+            }`}
+          >
             {activeDrag.person.name}
           </div>
         )}
         {activeDrag && !inHall && (
-          <div className="flex items-center justify-center rounded-lg bg-primary text-primary-foreground w-[44px] h-[44px] text-[11px] font-medium shadow-lg pointer-events-none">
+          <div
+            className={`flex -translate-1/2 items-center justify-center rounded-lg text-white w-[44px] h-[44px] text-[11px] font-medium shadow-lg pointer-events-none ${
+              activeDrag.person.honorary ? "bg-honorary" : "bg-primary"
+            }`}
+          >
             <SeatName name={activeDrag.person.name} />
           </div>
         )}
@@ -612,8 +668,9 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
                       <UserIcon className="size-4 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {person.name}
+                      <p className="flex items-center gap-1.5 text-sm font-medium">
+                        <span className="truncate">{person.name}</span>
+                        {person.honorary && <HonoraryStar />}
                       </p>
                       {person.booked_table && (
                         <Badge
@@ -644,7 +701,7 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
               <DialogHeader>
                 <DialogTitle>{tp("conflictTitle")}</DialogTitle>
                 <DialogDescription>
-                  {tp("conflictDescription", {
+                  {tp(conflict.occupant.honorary ? "conflictHonorary" : "conflictDescription", {
                     occupant: conflict.occupant.name,
                     seat: seatName(conflict.occupant),
                     person: conflict.person.name,
@@ -660,15 +717,17 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
                   <ArrowLeftRightIcon />
                   {tp("conflictSwap")}
                 </Button>
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-11 whitespace-normal"
-                  disabled={resolving}
-                  onClick={() => resolveConflict("replace")}
-                >
-                  <UserMinusIcon />
-                  {tp("conflictReplace", { occupant: conflict.occupant.name })}
-                </Button>
+                {!conflict.occupant.honorary && (
+                  <Button
+                    variant="outline"
+                    className="h-auto min-h-11 whitespace-normal"
+                    disabled={resolving}
+                    onClick={() => resolveConflict("replace")}
+                  >
+                    <UserMinusIcon />
+                    {tp("conflictReplace", { occupant: conflict.occupant.name })}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   className="min-h-11"
@@ -690,8 +749,12 @@ export function GuestPlacement({ view, children }: GuestPlacementProps) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{unseatPerson?.name}</DialogTitle>
+            <DialogTitle className="flex items-center gap-1.5">
+              {unseatPerson?.name}
+              {unseatPerson?.honorary && <HonoraryStar />}
+            </DialogTitle>
             <DialogDescription>
+              {unseatPerson?.honorary && <>{tp("honoraryUnseat")} </>}
               Platzierung aufheben?
             </DialogDescription>
           </DialogHeader>
@@ -744,9 +807,11 @@ export function DraggableGuest({ person, showTable = true }: { person: Person; s
       className={`
         flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium
         cursor-grab active:cursor-grabbing select-none touch-manipulation min-h-11
-        ${isDragging ? "opacity-30" : "bg-background border-border"}
+        ${isDragging ? "opacity-30" : ""}
+        ${person.honorary ? "bg-honorary/20 border-honorary" : "bg-background border-border"}
       `}
     >
+      {person.honorary && <HonoraryStar />}
       <span className="truncate max-w-[180px]">{person.name}</span>
       {showTable && person.booked_table && (
         <span className="text-[10px] text-muted-foreground">

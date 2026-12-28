@@ -64,6 +64,10 @@ func (h *PersonHandler) takeSeat(c *fiber.Ctx, swap bool) error {
 		return planError(c, fiber.StatusConflict, "CONFLICT", "Die Platzierung hat sich inzwischen geändert")
 	}
 
+	if !maySwitchSeats(a, b, swap) {
+		return fixedSeatError(c)
+	}
+
 	// Free both seats first, a seat must never be taken twice
 	if err := q.BulkParkPersons(c.Context(), ids); err != nil {
 		return internalError()
@@ -90,6 +94,26 @@ func (h *PersonHandler) takeSeat(c *fiber.Ctx, swap bool) error {
 		"person_b_id": req.PersonBID,
 	})
 	return c.JSON([]queries.Person{newA, newB})
+}
+
+// maySwitchSeats tells whether a may take the seat of b. Guests of honor only
+// swap seats among each other, nobody can take their seat away.
+func maySwitchSeats(a, b queries.Person, swap bool) bool {
+	if swap {
+		return a.Honorary == b.Honorary
+	}
+	return !b.Honorary && !hasFixedSeat(a)
+}
+
+// hasFixedSeat reports whether a guest of honor already has a seat. To move the
+// guest elsewhere, the seat has to be given up first.
+func hasFixedSeat(p queries.Person) bool {
+	return p.Honorary && isSeated(p)
+}
+
+func fixedSeatError(c *fiber.Ctx) error {
+	return planError(c, fiber.StatusConflict, "FIXED_SEAT",
+		"Ehrengäste haben feste Plätze und können nur untereinander tauschen")
 }
 
 func isSeated(p queries.Person) bool {

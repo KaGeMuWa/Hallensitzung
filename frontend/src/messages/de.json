@@ -219,7 +219,10 @@
       "denied": "Das Mikrofon ist nicht freigegeben. Bitte erlauben Sie den Zugriff in den Browser-Einstellungen.",
       "nothing": "Es wurde nichts verstanden. Bitte versuchen Sie es noch einmal.",
       "failed": "Die Spracherkennung ist gerade nicht verfügbar."
-    }
+    },
+    "honorary": "Ehrengast",
+    "honoraryHint": "Hat einen festen Platz und tauscht nur mit anderen Ehrengästen.",
+    "honoraryNew": "Wird als Ehrengast angelegt."
   },
   "login": {
     "title": "Anmelden",
@@ -488,7 +491,12 @@
     "placeAll": "Alle platzieren",
     "placeAllShort": "Alle",
     "tableLeft": "Links: {table}, {seated} von {seats} Plätzen belegt",
-    "tableRight": "Rechts: {table}, {seated} von {seats} Plätzen belegt"
+    "tableRight": "Rechts: {table}, {seated} von {seats} Plätzen belegt",
+    "honorarySeatTaken": "Dieser Platz ist fest für {name} (Ehrengast) vergeben.",
+    "honoraryFixed": "{name} ist Ehrengast mit festem Platz und kann nur mit anderen Ehrengästen tauschen. Für einen anderen Platz heben Sie die Platzierung zuerst auf.",
+    "honoraryWaiting": "{count, plural, one {# Ehrengast wartet} other {# Ehrengäste warten}} noch auf einen festen Platz. Bitte platzieren Sie Ehrengäste von Hand.",
+    "honoraryUnseat": "Dieser Ehrengast hat einen festen Platz.",
+    "conflictHonorary": "{occupant} sitzt schon an {seat}. Sollen {person} und {occupant} ihre festen Plätze tauschen?"
   },
   "hallView": {
     "title": "Hallenplan",

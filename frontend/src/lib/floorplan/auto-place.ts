@@ -11,14 +11,18 @@ export interface SeatAssignment {
 /**
  * Find seats for guests who have none. Guests only get a seat at the table they
  * booked. Those who booked no table fill what is left, in the order of `tables`.
- * Guests whose table is full or not part of the plan are left out.
+ * Guests whose table is full or not part of the plan are left out, and so are
+ * guests of honor: their seats are fixed and have to be chosen by hand.
  */
 export function autoPlace(
   unassigned: Person[],
   tables: FloorPlanTable[],
   isTaken: (tableId: string, seatRef: string) => boolean
 ): SeatAssignment[] {
-  const { byTable, others } = groupByBookedTable(unassigned, tables)
+  const { byTable, others } = groupByBookedTable(
+    unassigned.filter((person) => !person.honorary),
+    tables
+  )
   const withoutBooking = others.filter((person) => !person.booked_table?.trim())
 
   const assignments: SeatAssignment[] = []

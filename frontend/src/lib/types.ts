@@ -141,6 +141,8 @@ export interface Person {
   table_ref: string | null
   seat_ref: string | null
   booked_table: string | null
+  /** Guest of honor: has a fixed seat and only swaps it with other guests of honor */
+  honorary: boolean
   parked: boolean
   created_at: string
   updated_at: string

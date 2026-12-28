@@ -15,7 +15,7 @@ const assignSeat = `-- name: AssignSeat :one
 UPDATE persons
 SET table_ref = $2, seat_ref = $3, parked = FALSE, updated_at = NOW()
 WHERE id = $1
-RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table
+RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary
 `
 
 type AssignSeatParams struct {
@@ -37,6 +37,7 @@ func (q *Queries) AssignSeat(ctx context.Context, arg AssignSeatParams) (Person,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
@@ -147,9 +148,9 @@ func (q *Queries) CreateFloorPlan(ctx context.Context, eventID pgtype.UUID) (Flo
 
 const createPerson = `-- name: CreatePerson :one
 
-INSERT INTO persons (event_id, name, table_ref, seat_ref, parked, booked_table)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table
+INSERT INTO persons (event_id, name, table_ref, seat_ref, parked, booked_table, honorary)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary
 `
 
 type CreatePersonParams struct {
@@ -159,6 +160,7 @@ type CreatePersonParams struct {
 	SeatRef     *string     `json:"seat_ref"`
 	Parked      bool        `json:"parked"`
 	BookedTable *string     `json:"booked_table"`
+	Honorary    bool        `json:"honorary"`
 }
 
 // ============================================================
@@ -172,6 +174,7 @@ func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Per
 		arg.SeatRef,
 		arg.Parked,
 		arg.BookedTable,
+		arg.Honorary,
 	)
 	var i Person
 	err := row.Scan(
@@ -184,6 +187,7 @@ func (q *Queries) CreatePerson(ctx context.Context, arg CreatePersonParams) (Per
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
@@ -308,7 +312,7 @@ func (q *Queries) GetFloorPlanWithVersion(ctx context.Context, arg GetFloorPlanW
 }
 
 const getPerson = `-- name: GetPerson :one
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons WHERE id = $1
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons WHERE id = $1
 `
 
 func (q *Queries) GetPerson(ctx context.Context, id pgtype.UUID) (Person, error) {
@@ -324,12 +328,13 @@ func (q *Queries) GetPerson(ctx context.Context, id pgtype.UUID) (Person, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
 
 const getPersonBySeat = `-- name: GetPersonBySeat :one
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons
 WHERE event_id = $1 AND table_ref = $2 AND seat_ref = $3 AND NOT parked
 LIMIT 1
 `
@@ -353,6 +358,7 @@ func (q *Queries) GetPersonBySeat(ctx context.Context, arg GetPersonBySeatParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
@@ -508,7 +514,7 @@ func (q *Queries) ListEvents(ctx context.Context) ([]Event, error) {
 }
 
 const listParkedPersons = `-- name: ListParkedPersons :many
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons
 WHERE event_id = $1 AND parked = TRUE
 ORDER BY name
 `
@@ -532,6 +538,7 @@ func (q *Queries) ListParkedPersons(ctx context.Context, eventID pgtype.UUID) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BookedTable,
+			&i.Honorary,
 		); err != nil {
 			return nil, err
 		}
@@ -544,7 +551,7 @@ func (q *Queries) ListParkedPersons(ctx context.Context, eventID pgtype.UUID) ([
 }
 
 const listPersonsByEvent = `-- name: ListPersonsByEvent :many
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons WHERE event_id = $1 ORDER BY name
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons WHERE event_id = $1 ORDER BY name
 `
 
 func (q *Queries) ListPersonsByEvent(ctx context.Context, eventID pgtype.UUID) ([]Person, error) {
@@ -566,6 +573,7 @@ func (q *Queries) ListPersonsByEvent(ctx context.Context, eventID pgtype.UUID) (
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BookedTable,
+			&i.Honorary,
 		); err != nil {
 			return nil, err
 		}
@@ -578,7 +586,7 @@ func (q *Queries) ListPersonsByEvent(ctx context.Context, eventID pgtype.UUID) (
 }
 
 const listPersonsByTable = `-- name: ListPersonsByTable :many
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons
 WHERE event_id = $1 AND table_ref = $2 AND NOT parked
 ORDER BY seat_ref
 `
@@ -607,6 +615,7 @@ func (q *Queries) ListPersonsByTable(ctx context.Context, arg ListPersonsByTable
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BookedTable,
+			&i.Honorary,
 		); err != nil {
 			return nil, err
 		}
@@ -747,7 +756,7 @@ func (q *Queries) LockFloorPlan(ctx context.Context, eventID pgtype.UUID) (Floor
 }
 
 const lockPersons = `-- name: LockPersons :many
-SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table FROM persons WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
+SELECT id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary FROM persons WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) LockPersons(ctx context.Context, dollar_1 []pgtype.UUID) ([]Person, error) {
@@ -769,6 +778,7 @@ func (q *Queries) LockPersons(ctx context.Context, dollar_1 []pgtype.UUID) ([]Pe
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BookedTable,
+			&i.Honorary,
 		); err != nil {
 			return nil, err
 		}
@@ -784,7 +794,7 @@ const parkPerson = `-- name: ParkPerson :one
 UPDATE persons
 SET table_ref = NULL, seat_ref = NULL, parked = TRUE, updated_at = NOW()
 WHERE id = $1
-RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table
+RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary
 `
 
 func (q *Queries) ParkPerson(ctx context.Context, id pgtype.UUID) (Person, error) {
@@ -800,6 +810,7 @@ func (q *Queries) ParkPerson(ctx context.Context, id pgtype.UUID) (Person, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
@@ -868,19 +879,25 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 
 const updatePerson = `-- name: UpdatePerson :one
 UPDATE persons
-SET name = $2, booked_table = $3, updated_at = NOW()
+SET name = $2, booked_table = $3, honorary = $4, updated_at = NOW()
 WHERE id = $1
-RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table
+RETURNING id, event_id, name, table_ref, seat_ref, parked, created_at, updated_at, booked_table, honorary
 `
 
 type UpdatePersonParams struct {
 	ID          pgtype.UUID `json:"id"`
 	Name        string      `json:"name"`
 	BookedTable *string     `json:"booked_table"`
+	Honorary    bool        `json:"honorary"`
 }
 
 func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Person, error) {
-	row := q.db.QueryRow(ctx, updatePerson, arg.ID, arg.Name, arg.BookedTable)
+	row := q.db.QueryRow(ctx, updatePerson,
+		arg.ID,
+		arg.Name,
+		arg.BookedTable,
+		arg.Honorary,
+	)
 	var i Person
 	err := row.Scan(
 		&i.ID,
@@ -892,6 +909,7 @@ func (q *Queries) UpdatePerson(ctx context.Context, arg UpdatePersonParams) (Per
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BookedTable,
+		&i.Honorary,
 	)
 	return i, err
 }
