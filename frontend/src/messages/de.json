@@ -366,7 +366,13 @@
     "roleUpdated": "Rolle aktualisiert",
     "noPermission": "Sie haben keine Berechtigung, diese Seite anzuzeigen.",
     "connectionFailed": "Verbindung zum Server fehlgeschlagen.",
-    "updateFailed": "Fehler beim Aktualisieren"
+    "updateFailed": "Fehler beim Aktualisieren",
+    "invitePending": "Einladung offen",
+    "resendInvite": "Einladung erneut senden",
+    "inviteResent": "Neue Einladung an {email} versendet",
+    "inviteAlreadyAccepted": "{name} hat die Einladung inzwischen angenommen.",
+    "resendEmailFailed": "Die Einladung konnte nicht per E-Mail versendet werden. Bitte versuchen Sie es später erneut.",
+    "resendFailed": "Die Einladung konnte nicht erneut versendet werden."
   },
   "authErrors": {
     "INVALID_EMAIL_OR_PASSWORD": "E-Mail-Adresse oder Passwort ist falsch.",

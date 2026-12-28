@@ -366,7 +366,13 @@
     "roleUpdated": "Role updated",
     "noPermission": "You do not have permission to view this page.",
     "connectionFailed": "Failed to connect to the server.",
-    "updateFailed": "Failed to update"
+    "updateFailed": "Failed to update",
+    "invitePending": "Invitation pending",
+    "resendInvite": "Resend invitation",
+    "inviteResent": "New invitation sent to {email}",
+    "inviteAlreadyAccepted": "{name} has accepted the invitation in the meantime.",
+    "resendEmailFailed": "The invitation email could not be sent. Please try again later.",
+    "resendFailed": "The invitation could not be resent."
   },
   "authErrors": {
     "INVALID_EMAIL_OR_PASSWORD": "Incorrect email or password.",
