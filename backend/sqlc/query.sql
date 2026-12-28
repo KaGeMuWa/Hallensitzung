@@ -125,6 +125,9 @@ RETURNING *;
 -- name: DeletePerson :exec
 DELETE FROM persons WHERE id = $1;
 
+-- name: DeletePersonsByEvent :execrows
+DELETE FROM persons WHERE event_id = $1;
+
 -- name: CountPersonsByEvent :one
 SELECT
     COUNT(*) AS total,

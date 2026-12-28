@@ -222,7 +222,31 @@
     },
     "honorary": "Ehrengast",
     "honoraryHint": "Hat einen festen Platz und tauscht nur mit anderen Ehrengästen.",
-    "honoraryNew": "Wird als Ehrengast angelegt."
+    "honoraryNew": "Wird als Ehrengast angelegt.",
+    "data": {
+      "menu": "Gästeliste verwalten",
+      "export": "Als Datei exportieren",
+      "import": "Aus Datei importieren",
+      "deleteAll": "Alle Gäste löschen",
+      "fileName": "Gaeste",
+      "exported": "{count, plural, one {# Gast exportiert} other {# Gäste exportiert}}",
+      "invalidFile": "Die Datei ist kein Gäste-Export dieser App.",
+      "emptyFile": "Die Datei enthält keine Gäste.",
+      "importTitle": "Gäste importieren",
+      "importDescription": "Die Datei enthält {count, plural, one {# Gast} other {# Gäste}} aus der Veranstaltung „{event}“.",
+      "importExisting": "In dieser Veranstaltung {count, plural, one {gibt es schon # Gast} other {gibt es schon # Gäste}}. Beim Hinzufügen bleiben vorhandene Gäste samt Plätzen erhalten, doppelte Namen werden nicht erkannt.",
+      "importConfirm": "Importieren",
+      "importAdd": "Zu den vorhandenen Gästen hinzufügen",
+      "importReplace": "{count, plural, one {Vorhandenen Gast löschen und ersetzen} other {Alle # vorhandenen Gäste löschen und ersetzen}}",
+      "imported": "{count, plural, one {# Gast importiert} other {# Gäste importiert}}",
+      "importUnseated": "{count, plural, one {# Gast ist nicht platziert: Der Platz aus der Datei ist besetzt oder nicht im Bestuhlungsplan.} other {# Gäste sind nicht platziert: Ihre Plätze aus der Datei sind besetzt oder nicht im Bestuhlungsplan.}}",
+      "deleteTitle": "Alle Gäste löschen?",
+      "deleteDescription": "{count, plural, one {# Gast wird} other {# Gäste werden}} mitsamt der Platzierung unwiderruflich aus dieser Veranstaltung gelöscht. Mit einem Export können Sie die Gäste später wieder importieren.",
+      "exportFirst": "Vorher exportieren",
+      "deleteConfirm": "{count, plural, one {# Gast löschen} other {Alle # Gäste löschen}}",
+      "deleted": "{count, plural, one {# Gast gelöscht} other {# Gäste gelöscht}}",
+      "failed": "Das hat nicht funktioniert. Bitte versuchen Sie es noch einmal."
+    }
   },
   "login": {
     "title": "Anmelden",

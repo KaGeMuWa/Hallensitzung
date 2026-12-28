@@ -60,6 +60,8 @@ func main() {
 	// Protected routes (JWT required)
 	v1 := api.Group("/v1", middleware.JWTAuth(cfg.JWTSecret, cfg.JWKSURL))
 
+	requireAdmin := middleware.RequireRole("admin")
+
 	// Events
 	v1.Get("/events", h.Event.List)
 	v1.Post("/events", h.Event.Create)
@@ -75,6 +77,9 @@ func main() {
 	v1.Get("/events/:eventId/persons", h.Person.List)
 	v1.Post("/events/:eventId/persons", h.Person.Create)
 	v1.Post("/events/:eventId/persons/group", h.Person.CreateGroup)
+	v1.Get("/events/:eventId/persons/export", requireAdmin, h.Person.Export)
+	v1.Post("/events/:eventId/persons/import", requireAdmin, h.Person.Import)
+	v1.Delete("/events/:eventId/persons", requireAdmin, h.Person.DeleteAll)
 	v1.Put("/persons/:id", h.Person.Update)
 	v1.Put("/persons/:id/seat", h.Person.AssignSeat)
 	v1.Put("/persons/:id/park", h.Person.Park)
@@ -84,7 +89,6 @@ func main() {
 	v1.Post("/persons/bulk-assign", h.Person.BulkAssign)
 
 	// Settings and seating plans: everyone reads them, admins change them
-	requireAdmin := middleware.RequireRole("admin")
 	v1.Get("/settings", h.Settings.Get)
 	v1.Put("/settings", requireAdmin, h.Settings.Update)
 	v1.Get("/seating-plans", h.SeatingPlan.List)

@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { HonoraryStar } from "@/components/honorary-star"
 import { EventStats } from "@/components/event-stats"
+import { GuestDataMenu } from "@/components/guests/guest-data-menu"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useSpeechInput } from "@/hooks/use-speech-input"
 import { apiFetch } from "@/lib/api"
+import { useSession } from "@/lib/auth"
 import {
   formatTableName,
   getTotalSeatCount,
@@ -57,6 +59,8 @@ export default function GuestsPage() {
   const te = useTranslations("errors")
   const locale = useLocale()
   const params = useParams<{ id: string }>()
+  const { data: session } = useSession()
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === "admin"
 
   const [persons, setPersons] = useState<Person[]>([])
   const [chairs, setChairs] = useState<number | null>(null)
@@ -250,7 +254,11 @@ export default function GuestsPage() {
 
       {/* Stays visible below the top bar while the list scrolls, unless the screen is too low */}
       <div className="sticky top-(--top-bar-height) z-20 border-b border-border bg-background [@media(max-height:500px)]:static">
-        <EventStats persons={persons} chairs={chairs} />
+        <EventStats persons={persons} chairs={chairs}>
+          {isAdmin && (
+            <GuestDataMenu eventId={params.id} guestCount={persons.length} onChange={fetchData} />
+          )}
+        </EventStats>
         <div className="space-y-2 px-4 py-3">
           {/* Quick-add form */}
           <form onSubmit={handleQuickAdd} className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:items-end">
