@@ -228,6 +228,18 @@ func (q *Queries) DeletePerson(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const deletePersonsByEvent = `-- name: DeletePersonsByEvent :execrows
+DELETE FROM persons WHERE event_id = $1
+`
+
+func (q *Queries) DeletePersonsByEvent(ctx context.Context, eventID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePersonsByEvent, eventID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSeatingPlan = `-- name: DeleteSeatingPlan :execrows
 DELETE FROM seating_plans WHERE id = $1
 `

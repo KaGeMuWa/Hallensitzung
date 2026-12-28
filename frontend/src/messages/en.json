@@ -222,7 +222,31 @@
     },
     "honorary": "Guest of honor",
     "honoraryHint": "Has a fixed seat and only swaps it with other guests of honor.",
-    "honoraryNew": "Will be added as a guest of honor."
+    "honoraryNew": "Will be added as a guest of honor.",
+    "data": {
+      "menu": "Manage guest list",
+      "export": "Export to file",
+      "import": "Import from file",
+      "deleteAll": "Delete all guests",
+      "fileName": "Guests",
+      "exported": "{count, plural, one {# guest exported} other {# guests exported}}",
+      "invalidFile": "The file is not a guest export of this app.",
+      "emptyFile": "The file contains no guests.",
+      "importTitle": "Import guests",
+      "importDescription": "The file contains {count, plural, one {# guest} other {# guests}} from the event “{event}”.",
+      "importExisting": "This event already has {count, plural, one {# guest} other {# guests}}. If you add the file, they keep their seats; duplicate names are not detected.",
+      "importConfirm": "Import",
+      "importAdd": "Add to the existing guests",
+      "importReplace": "{count, plural, one {Delete and replace the existing guest} other {Delete and replace all # existing guests}}",
+      "imported": "{count, plural, one {# guest imported} other {# guests imported}}",
+      "importUnseated": "{count, plural, one {# guest has no seat: The seat from the file is taken or not part of the seating plan.} other {# guests have no seat: Their seats from the file are taken or not part of the seating plan.}}",
+      "deleteTitle": "Delete all guests?",
+      "deleteDescription": "{count, plural, one {# guest} other {# guests}} will be permanently deleted from this event, including the seating. With an export you can import the guests again later.",
+      "exportFirst": "Export first",
+      "deleteConfirm": "{count, plural, one {Delete # guest} other {Delete all # guests}}",
+      "deleted": "{count, plural, one {# guest deleted} other {# guests deleted}}",
+      "failed": "That did not work. Please try again."
+    }
   },
   "login": {
     "title": "Sign in",
@@ -366,7 +390,13 @@
     "roleUpdated": "Role updated",
     "noPermission": "You do not have permission to view this page.",
     "connectionFailed": "Failed to connect to the server.",
-    "updateFailed": "Failed to update"
+    "updateFailed": "Failed to update",
+    "invitePending": "Invitation pending",
+    "resendInvite": "Resend invitation",
+    "inviteResent": "New invitation sent to {email}",
+    "inviteAlreadyAccepted": "{name} has accepted the invitation in the meantime.",
+    "resendEmailFailed": "The invitation email could not be sent. Please try again later.",
+    "resendFailed": "The invitation could not be resent."
   },
   "authErrors": {
     "INVALID_EMAIL_OR_PASSWORD": "Incorrect email or password.",

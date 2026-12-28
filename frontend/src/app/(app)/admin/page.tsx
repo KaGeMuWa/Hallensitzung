@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import {
   Loader2Icon,
+  MailIcon,
   PlusIcon,
   ShieldIcon,
   Trash2Icon,
@@ -64,6 +65,8 @@ interface AdminUser {
   name: string
   email: string
   role: string
+  /** False until the user has chosen a password through the invitation link */
+  emailVerified: boolean
   createdAt: Date
 }
 
@@ -79,6 +82,7 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviting, setInviting] = useState(false)
+  const [resendingId, setResendingId] = useState<string | null>(null)
 
   useEffect(() => {
     authClient.admin
@@ -127,6 +131,37 @@ export default function AdminPage() {
     }
   }
 
+  async function handleResend(user: AdminUser) {
+    setResendingId(user.id)
+    try {
+      const { error } = await authClient.$fetch("/admin/resend-invite", {
+        method: "POST",
+        body: { userId: user.id },
+      })
+      if (!error) {
+        toast.success(t("inviteResent", { email: user.email }))
+        return
+      }
+      const { code } = error as { code?: string }
+      if (code === "INVITE_ALREADY_ACCEPTED") {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === user.id ? { ...u, emailVerified: true } : u))
+        )
+        toast.info(t("inviteAlreadyAccepted", { name: user.name }))
+      } else {
+        toast.error(
+          code === "INVITE_EMAIL_FAILED"
+            ? t("resendEmailFailed")
+            : authError(error, t("resendFailed"))
+        )
+      }
+    } catch {
+      toast.error(t("resendFailed"))
+    } finally {
+      setResendingId(null)
+    }
+  }
+
   async function handleRoleChange(userId: string, newRole: string) {
     try {
       const { error } = await authClient.admin.setRole({
@@ -165,7 +200,7 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-muted-foreground">
@@ -289,6 +324,27 @@ export default function AdminPage() {
                             >
                               {t("you")}
                             </Badge>
+                          )}
+                          {!user.emailVerified && (
+                            <>
+                              <Badge variant="outline" className="ml-2 text-xs">
+                                {t("invitePending")}
+                              </Badge>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2 flex h-11 md:h-8"
+                                disabled={resendingId !== null}
+                                onClick={() => handleResend(user)}
+                              >
+                                {resendingId === user.id ? (
+                                  <Loader2Icon className="animate-spin" />
+                                ) : (
+                                  <MailIcon />
+                                )}
+                                {t("resendInvite")}
+                              </Button>
+                            </>
                           )}
                         </TableCell>
                         <TableCell>{user.email}</TableCell>
